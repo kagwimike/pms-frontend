@@ -9,7 +9,8 @@ class LeaseFormScreen extends StatelessWidget {
       appBar: AppBar(title: const Text('New Lease')),
       body: const Padding(
         padding: EdgeInsets.all(16),
-        child: Text('Lease form implementation: Cascading dropdowns (Property -> Vacant Units).'),
+        child: Text(
+            'Lease form implementation: Cascading dropdowns (Property -> Vacant Units).'),
       ),
     );
   }

@@ -10,7 +10,8 @@ import '../screens/search_results_screen.dart';
 import '../features/properties/models/property_record.dart';
 import '../features/properties/screens/property_details_screen.dart';
 import '../screens/unit_details_screen.dart';
-import '../screens/lease_details_screen.dart';
+import '../features/leases/models/lease_record.dart';
+import '../features/leases/screens/lease_details_screen.dart';
 import '../screens/maintenance_screen.dart';
 import '../features/tenants/screens/tenants_screen.dart';
 import '../screens/documents_screen.dart';
@@ -536,12 +537,19 @@ class _SearchOverlayState extends State<SearchOverlay> {
         case 'LEASE':
         case 'FINANCE':
           final res = await api.getLease(id);
+          if (!mounted) return;
           Navigator.pop(context);
+          final leaseData = Map<String, dynamic>.from(
+            (res['data'] is Map ? res['data'] : res) as Map,
+          );
           Navigator.push(
-              context,
-              MaterialPageRoute(
-                  builder: (_) =>
-                      LeaseDetailsScreen(lease: res['data'] ?? res)));
+            context,
+            MaterialPageRoute(
+              builder: (_) => LeaseDetailsScreen(
+                lease: LeaseRecord.fromJson(leaseData),
+              ),
+            ),
+          );
           break;
         case 'OPERATIONS':
           Navigator.pop(context);

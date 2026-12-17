@@ -14,9 +14,10 @@ class _MoveInTenantState extends State<MoveInTenant> {
 
   Future<void> _submit() async {
     if (!_formKey.currentState!.validate()) return;
-    
+
     // Simulate linking tenant to unit
-    ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('Tenant moved in successfully.')));
+    ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(content: Text('Tenant moved in successfully.')));
   }
 
   @override
@@ -29,7 +30,8 @@ class _MoveInTenantState extends State<MoveInTenant> {
           child: Column(
             mainAxisSize: MainAxisSize.min,
             children: [
-              Text('Move In Tenant to Unit ${widget.unitId}', style: Theme.of(context).textTheme.titleLarge),
+              Text('Move In Tenant to Unit ${widget.unitId}',
+                  style: Theme.of(context).textTheme.titleLarge),
               const SizedBox(height: 16),
               TextFormField(
                 controller: _tenantNameController,

@@ -4,7 +4,7 @@ import '../theme/app_theme.dart';
 import '../features/properties/dialogs/add_property_dialog.dart';
 import '../screens/units_screen.dart';
 import '../features/tenants/dialogs/add_tenant_dialog.dart';
-import '../screens/leases_screen.dart';
+import '../features/leases/dialogs/add_lease_dialog.dart';
 import '../screens/invoices_screen.dart';
 import '../screens/maintenance_screen.dart';
 import '../services/auth_service.dart';
