@@ -1,7 +1,10 @@
-import 'package:dio/dio.dart';
-import '../auth/auth_storage.dart';
-import 'package:flutter/foundation.dart';
+import 'dart:convert';
+
+import 'package:http/http.dart' as http;
 import 'package:image_picker/image_picker.dart';
+
+import '../auth/auth_storage.dart';
+import 'api_transport.dart';
 
 class ApiResponse<T> {
   final bool success;
@@ -16,18 +19,21 @@ class ApiResponse<T> {
     this.meta,
   });
 
-  factory ApiResponse.fromDioResponse(Response response) {
-    final responseData = response.data;
-    if (responseData is Map<String, dynamic>) {
+  factory ApiResponse.fromHttpResponse(http.Response response) {
+    final dynamic responseData =
+        response.body.isEmpty ? null : jsonDecode(response.body);
+    if (responseData is Map) {
       return ApiResponse<T>(
-        success: responseData['success'] ?? true,
-        message: responseData['message'],
+        success: response.statusCode < 400 && responseData['success'] != false,
+        message: responseData['message']?.toString(),
         data: responseData['data'] as T?,
-        meta: responseData['meta'] as Map<String, dynamic>?,
+        meta: responseData['meta'] is Map
+            ? Map<String, dynamic>.from(responseData['meta'] as Map)
+            : null,
       );
     }
     return ApiResponse<T>(
-      success: true,
+      success: response.statusCode < 400,
       data: responseData as T?,
     );
   }
@@ -41,99 +47,127 @@ class ApiResponse<T> {
 }
 
 class ApiClient {
-  static final ApiClient _instance = ApiClient._internal();
-  factory ApiClient() => _instance;
-  
-  late Dio dio;
+  static final ApiTransport _transport = ApiTransport();
 
-  ApiClient._internal() {
-    dio = Dio(BaseOptions(
-      baseUrl: 'http://127.0.0.1:3005/api/',
-      connectTimeout: const Duration(seconds: 10),
-      receiveTimeout: const Duration(seconds: 10),
-    ));
-
-    dio.interceptors.add(InterceptorsWrapper(
-      onRequest: (options, handler) async {
-        final token = await AuthStorage.getAccessToken();
-        if (token != null && options.headers['Authorization'] == null) {
-          options.headers['Authorization'] = 'Bearer $token';
-        }
-        return handler.next(options);
-      },
-      onError: (DioException e, handler) async {
-        if (e.response?.statusCode == 401) {
-          await AuthStorage.clearTokens();
-          debugPrint('Unauthorized access. Tokens cleared.');
-        }
-        return handler.next(e);
-      },
-    ));
+  static String _errorMessage(Object error) {
+    if (error is ApiException) return error.message;
+    return error.toString();
   }
 
-  static String _getErrorMessage(dynamic e) {
-    if (e is DioException) {
-      if (e.response?.data is Map) {
-        return e.response?.data['message'] ?? e.message ?? 'Unknown error';
+  static Uri _uri(String path, [Map<String, dynamic>? queryParameters]) {
+    return _transport.uri(
+      path,
+      queryParameters: queryParameters?.map(
+        (key, value) => MapEntry(key, value.toString()),
+      ),
+    );
+  }
+
+  static Future<ApiResponse<dynamic>> _parse(http.Response response) async {
+    try {
+      final result = ApiResponse<dynamic>.fromHttpResponse(response);
+      if (response.statusCode == 401) {
+        await AuthStorage.clearTokens();
       }
-      return e.message ?? 'Network error';
-    }
-    return e.toString();
-  }
-
-  static Future<ApiResponse<dynamic>> get(String path, {Map<String, dynamic>? queryParameters, bool withAuth = true}) async {
-    try {
-      final options = withAuth ? Options() : Options(headers: {'Authorization': ''});
-      final response = await ApiClient().dio.get(path, queryParameters: queryParameters, options: options);
-      return ApiResponse.fromDioResponse(response);
-    } catch (e) {
-      return ApiResponse.error(_getErrorMessage(e));
-    }
-  }
-
-  static Future<ApiResponse<dynamic>> post(String path, dynamic data, {bool withAuth = true}) async {
-    try {
-      final options = withAuth ? Options() : Options(headers: {'Authorization': ''});
-      final response = await ApiClient().dio.post(path, data: data, options: options);
-      return ApiResponse.fromDioResponse(response);
-    } catch (e) {
-      return ApiResponse.error(_getErrorMessage(e));
-    }
-  }
-
-  static Future<ApiResponse<dynamic>> put(String path, dynamic data, {bool withAuth = true}) async {
-    try {
-      final options = withAuth ? Options() : Options(headers: {'Authorization': ''});
-      final response = await ApiClient().dio.put(path, data: data, options: options);
-      return ApiResponse.fromDioResponse(response);
-    } catch (e) {
-      return ApiResponse.error(_getErrorMessage(e));
-    }
-  }
-
-  static Future<ApiResponse<dynamic>> delete(String path, {bool withAuth = true}) async {
-    try {
-      final options = withAuth ? Options() : Options(headers: {'Authorization': ''});
-      final response = await ApiClient().dio.delete(path, options: options);
-      return ApiResponse.fromDioResponse(response);
-    } catch (e) {
-      return ApiResponse.error(_getErrorMessage(e));
-    }
-  }
-
-  static Future<ApiResponse<dynamic>> postMultipart(String path, {required Map<String, dynamic> fields, List<XFile> images = const []}) async {
-    try {
-      final formData = FormData.fromMap(fields);
-      for (var i = 0; i < images.length; i++) {
-        formData.files.add(MapEntry(
-          'image$i', // Defaulting key to image0, image1... Modify as needed
-          await MultipartFile.fromFile(images[i].path, filename: images[i].name),
-        ));
+      if (!result.success && result.message == null) {
+        return ApiResponse.error(
+            'Request failed with status ${response.statusCode}');
       }
-      final response = await ApiClient().dio.post(path, data: formData);
-      return ApiResponse.fromDioResponse(response);
-    } catch (e) {
-      return ApiResponse.error(_getErrorMessage(e));
+      return result;
+    } on FormatException {
+      return ApiResponse.error('The server returned an invalid response');
+    }
+  }
+
+  static Future<ApiResponse<dynamic>> get(
+    String path, {
+    Map<String, dynamic>? queryParameters,
+    bool withAuth = true,
+  }) async {
+    try {
+      final response = await _transport.get(
+        _uri(path, queryParameters),
+        headers: withAuth ? null : {'Authorization': ''},
+      );
+      return await _parse(response);
+    } catch (error) {
+      return ApiResponse.error(_errorMessage(error));
+    }
+  }
+
+  static Future<ApiResponse<dynamic>> post(
+    String path,
+    dynamic data, {
+    bool withAuth = true,
+  }) async {
+    try {
+      final response = await _transport.post(
+        _uri(path),
+        headers: withAuth ? null : {'Authorization': ''},
+        body: jsonEncode(data),
+      );
+      return await _parse(response);
+    } catch (error) {
+      return ApiResponse.error(_errorMessage(error));
+    }
+  }
+
+  static Future<ApiResponse<dynamic>> put(
+    String path,
+    dynamic data, {
+    bool withAuth = true,
+  }) async {
+    try {
+      final response = await _transport.put(
+        _uri(path),
+        headers: withAuth ? null : {'Authorization': ''},
+        body: jsonEncode(data),
+      );
+      return await _parse(response);
+    } catch (error) {
+      return ApiResponse.error(_errorMessage(error));
+    }
+  }
+
+  static Future<ApiResponse<dynamic>> delete(
+    String path, {
+    bool withAuth = true,
+  }) async {
+    try {
+      final response = await _transport.delete(
+        _uri(path),
+        headers: withAuth ? null : {'Authorization': ''},
+      );
+      return await _parse(response);
+    } catch (error) {
+      return ApiResponse.error(_errorMessage(error));
+    }
+  }
+
+  static Future<ApiResponse<dynamic>> postMultipart(
+    String path, {
+    required Map<String, dynamic> fields,
+    List<XFile> images = const [],
+  }) async {
+    try {
+      final request = http.MultipartRequest('POST', _uri(path));
+      fields.forEach((key, value) {
+        if (value != null) request.fields[key] = value.toString();
+      });
+      for (var index = 0; index < images.length; index++) {
+        final image = images[index];
+        request.files.add(
+          http.MultipartFile.fromBytes(
+            'image$index',
+            await image.readAsBytes(),
+            filename: image.name,
+          ),
+        );
+      }
+      final streamed = await _transport.send(request);
+      return await _parse(await http.Response.fromStream(streamed));
+    } catch (error) {
+      return ApiResponse.error(_errorMessage(error));
     }
   }
 }

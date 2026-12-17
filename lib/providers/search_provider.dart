@@ -165,7 +165,7 @@ class SearchProvider extends ChangeNotifier {
       
       if (data != null) {
         data.forEach((key, value) {
-          if (value is List && (value as List).isNotEmpty) {
+          if (value is List && (value).isNotEmpty) {
             _results[key] = value.map((e) => SearchResult.fromJson(e)).toList();
             totalResults += _results[key]!.length;
           }

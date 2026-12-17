@@ -3,7 +3,7 @@ import 'package:google_fonts/google_fonts.dart';
 import '../theme/app_theme.dart';
 import '../screens/properties_screen.dart';
 import '../screens/units_screen.dart';
-import '../screens/tenants_screen.dart';
+import '../features/tenants/dialogs/add_tenant_dialog.dart';
 import '../screens/leases_screen.dart';
 import '../screens/invoices_screen.dart';
 import '../screens/maintenance_screen.dart';
@@ -16,17 +16,55 @@ class QuickCreateModal extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final role = AuthService().user?.role ?? 'TENANT';
-    
+
     final List<Map<String, dynamic>> allOptions = [
-      {'icon': Icons.home_work_outlined, 'label': 'Property', 'roles': ['OWNER', 'ADMIN'], 'color': AppTheme.teal, 'dialog': () => const AddPropertyDialog()},
-      {'icon': Icons.door_sliding_outlined, 'label': 'Unit', 'roles': ['OWNER', 'ADMIN', 'CARETAKER'], 'color': AppTheme.navy, 'dialog': () => const AddUnitDialog()},
-      {'icon': Icons.person_add_outlined, 'label': 'Tenant', 'roles': ['OWNER', 'ADMIN', 'CARETAKER'], 'color': AppTheme.brass, 'dialog': () => const AddTenantDialog()},
-      {'icon': Icons.description_outlined, 'label': 'Lease', 'roles': ['OWNER', 'ADMIN'], 'color': Colors.blue, 'dialog': () => const AddLeaseDialog()},
-      {'icon': Icons.receipt_long_outlined, 'label': 'Invoice', 'roles': ['OWNER', 'ADMIN'], 'color': Colors.green, 'dialog': () => const AddInvoiceDialog()},
-      {'icon': Icons.build_outlined, 'label': 'Maintenance', 'roles': ['OWNER', 'ADMIN', 'CARETAKER', 'TENANT'], 'color': Colors.orange, 'dialog': () => CreateMaintenanceDialog(isOwner: role != 'TENANT')},
+      {
+        'icon': Icons.home_work_outlined,
+        'label': 'Property',
+        'roles': ['OWNER', 'ADMIN'],
+        'color': AppTheme.teal,
+        'dialog': () => const AddPropertyDialog()
+      },
+      {
+        'icon': Icons.door_sliding_outlined,
+        'label': 'Unit',
+        'roles': ['OWNER', 'ADMIN', 'CARETAKER'],
+        'color': AppTheme.navy,
+        'dialog': () => const AddUnitDialog()
+      },
+      {
+        'icon': Icons.person_add_outlined,
+        'label': 'Tenant',
+        'roles': ['OWNER', 'ADMIN', 'CARETAKER'],
+        'color': AppTheme.brass,
+        'dialog': () => const AddTenantDialog()
+      },
+      {
+        'icon': Icons.description_outlined,
+        'label': 'Lease',
+        'roles': ['OWNER', 'ADMIN'],
+        'color': Colors.blue,
+        'dialog': () => const AddLeaseDialog()
+      },
+      {
+        'icon': Icons.receipt_long_outlined,
+        'label': 'Invoice',
+        'roles': ['OWNER', 'ADMIN'],
+        'color': Colors.green,
+        'dialog': () => const AddInvoiceDialog()
+      },
+      {
+        'icon': Icons.build_outlined,
+        'label': 'Maintenance',
+        'roles': ['OWNER', 'ADMIN', 'CARETAKER', 'TENANT'],
+        'color': Colors.orange,
+        'dialog': () => CreateMaintenanceDialog(isOwner: role != 'TENANT')
+      },
     ];
 
-    final createOptions = allOptions.where((opt) => (opt['roles'] as List<String>).contains(role)).toList();
+    final createOptions = allOptions
+        .where((opt) => (opt['roles'] as List<String>).contains(role))
+        .toList();
 
     return Dialog(
       shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(20)),
@@ -39,7 +77,10 @@ class QuickCreateModal extends StatelessWidget {
           color: Colors.white,
           borderRadius: BorderRadius.circular(20),
           boxShadow: [
-            BoxShadow(color: Colors.black.withValues(alpha: 0.1), blurRadius: 40, offset: const Offset(0, 10)),
+            BoxShadow(
+                color: Colors.black.withValues(alpha: 0.1),
+                blurRadius: 40,
+                offset: const Offset(0, 10)),
           ],
         ),
         child: Column(
@@ -66,7 +107,8 @@ class QuickCreateModal extends StatelessWidget {
             const SizedBox(height: 8),
             Text(
               'What would you like to add to your portfolio?',
-              style: GoogleFonts.dmSans(color: AppTheme.mutedText, fontSize: 14),
+              style:
+                  GoogleFonts.dmSans(color: AppTheme.mutedText, fontSize: 14),
             ),
             const SizedBox(height: 32),
             GridView.builder(
@@ -96,7 +138,9 @@ class QuickCreateModal extends StatelessWidget {
                     decoration: BoxDecoration(
                       color: (option['color'] as Color).withValues(alpha: 0.05),
                       borderRadius: BorderRadius.circular(16),
-                      border: Border.all(color: (option['color'] as Color).withValues(alpha: 0.2)),
+                      border: Border.all(
+                          color: (option['color'] as Color)
+                              .withValues(alpha: 0.2)),
                     ),
                     child: Column(
                       mainAxisAlignment: MainAxisAlignment.center,
@@ -104,10 +148,12 @@ class QuickCreateModal extends StatelessWidget {
                         Container(
                           padding: const EdgeInsets.all(12),
                           decoration: BoxDecoration(
-                            color: (option['color'] as Color).withValues(alpha: 0.1),
+                            color: (option['color'] as Color)
+                                .withValues(alpha: 0.1),
                             shape: BoxShape.circle,
                           ),
-                          child: Icon(option['icon'], color: option['color'], size: 24),
+                          child: Icon(option['icon'],
+                              color: option['color'], size: 24),
                         ),
                         const SizedBox(height: 12),
                         Text(

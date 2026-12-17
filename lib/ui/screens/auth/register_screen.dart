@@ -3,6 +3,7 @@ import 'package:go_router/go_router.dart';
 import 'package:provider/provider.dart';
 
 import '../../../providers/auth_provider.dart';
+import '../../../utils/password_policy.dart';
 
 class RegisterScreen extends StatefulWidget {
   const RegisterScreen({super.key});
@@ -32,7 +33,7 @@ class _RegisterScreenState extends State<RegisterScreen> {
     final success = await authProvider.register(
       email: _emailController.text.trim(),
       username: _usernameController.text.trim(),
-      password: _passwordController.text.trim(),
+      password: _passwordController.text,
       role: _selectedRole,
     );
 
@@ -194,10 +195,7 @@ class _RegisterScreenState extends State<RegisterScreen> {
                       fillColor: const Color(0xFF0F172A),
                     ),
                     validator: (val) {
-                      if (val == null || val.trim().length < 6) {
-                        return 'Password must be at least 6 characters';
-                      }
-                      return null;
+                      return validatePassword(val);
                     },
                   ),
                   const SizedBox(height: 16),

@@ -34,9 +34,9 @@ class CommunicationProvider extends ChangeNotifier {
 
     _messageSub = _service.onMessageReceived.listen((message) {
       if (!_messages.containsKey(message.sessionId)) {
-        _messages[message.sessionId!] = [];
+        _messages[message.sessionId] = [];
       }
-      _messages[message.sessionId!]!.add(message);
+      _messages[message.sessionId]!.add(message);
       notifyListeners();
     });
 

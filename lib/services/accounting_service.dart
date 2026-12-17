@@ -3,6 +3,7 @@ import 'package:http/http.dart' as http;
 import '../config.dart';
 import 'auth_service.dart';
 import 'api_service.dart';
+import '../core/api/api_transport.dart';
 import '../models/accounting_models.dart';
 
 class AccountingService {
@@ -18,17 +19,10 @@ class AccountingService {
       };
 
   Map<String, dynamic> _process(http.Response res) {
-    try {
-      final body = jsonDecode(res.body);
-      if (res.statusCode >= 400) {
-        final message = body['message'] ?? 'Accounting Error (Status ${res.statusCode})';
-        throw ApiException(message);
-      }
-      return body;
-    } catch (e) {
-      if (e is ApiException) rethrow;
-      throw ApiException('Failed to parse accounting response');
-    }
+    return ApiTransport().decodeResponse(
+      res,
+      defaultError: 'Accounting error',
+    );
   }
 
   // ─── Dashboard Summary ───
@@ -43,7 +37,7 @@ class AccountingService {
     if (propertyId != null) query['propertyId'] = propertyId.toString();
 
     final uri = Uri.parse('${AppConfig.apiBaseUrl}/accounting/dashboard-summary').replace(queryParameters: query.isEmpty ? null : query);
-    final res = await http.get(uri, headers: _headers);
+    final res = await ApiTransport().get(uri, headers: _headers);
     final data = _process(res);
     final map = ApiService.extractMap(data);
     return AccountingDashboardSummary.fromJson(map);
@@ -57,7 +51,7 @@ class AccountingService {
     if (active != null) query['active'] = active.toString();
 
     final uri = Uri.parse('${AppConfig.apiBaseUrl}/accounting/accounts').replace(queryParameters: query.isEmpty ? null : query);
-    final res = await http.get(uri, headers: _headers);
+    final res = await ApiTransport().get(uri, headers: _headers);
     final data = _process(res);
     final list = ApiService.extractList(data);
     return list.map((e) => AccountModel.fromJson(e as Map<String, dynamic>)).toList();
@@ -65,7 +59,7 @@ class AccountingService {
 
   Future<AccountModel> createAccount(Map<String, dynamic> data) async {
     final uri = Uri.parse('${AppConfig.apiBaseUrl}/accounting/accounts');
-    final res = await http.post(uri, headers: _headers, body: jsonEncode(data));
+    final res = await ApiTransport().post(uri, headers: _headers, body: jsonEncode(data));
     final body = _process(res);
     final map = ApiService.extractMap(body);
     return AccountModel.fromJson(map);
@@ -73,13 +67,13 @@ class AccountingService {
 
   Future<void> updateAccount(int id, Map<String, dynamic> data) async {
     final uri = Uri.parse('${AppConfig.apiBaseUrl}/accounting/accounts/$id');
-    final res = await http.put(uri, headers: _headers, body: jsonEncode(data));
+    final res = await ApiTransport().put(uri, headers: _headers, body: jsonEncode(data));
     _process(res);
   }
 
   Future<void> deleteAccount(int id) async {
     final uri = Uri.parse('${AppConfig.apiBaseUrl}/accounting/accounts/$id');
-    final res = await http.delete(uri, headers: _headers);
+    final res = await ApiTransport().delete(uri, headers: _headers);
     _process(res);
   }
 
@@ -104,7 +98,7 @@ class AccountingService {
     if (search != null && search.isNotEmpty) query['search'] = search;
 
     final uri = Uri.parse('${AppConfig.apiBaseUrl}/accounting/journals').replace(queryParameters: query);
-    final res = await http.get(uri, headers: _headers);
+    final res = await ApiTransport().get(uri, headers: _headers);
     final data = _process(res);
     final bodyData = data['data'] as Map<String, dynamic>? ?? {};
     final list = (bodyData['entries'] as List<dynamic>? ?? [])
@@ -121,7 +115,7 @@ class AccountingService {
 
   Future<JournalEntryModel> getJournalEntry(int id) async {
     final uri = Uri.parse('${AppConfig.apiBaseUrl}/accounting/journals/$id');
-    final res = await http.get(uri, headers: _headers);
+    final res = await ApiTransport().get(uri, headers: _headers);
     final body = _process(res);
     final map = ApiService.extractMap(body);
     return JournalEntryModel.fromJson(map);
@@ -129,7 +123,7 @@ class AccountingService {
 
   Future<JournalEntryModel> createManualJournalEntry(Map<String, dynamic> payload) async {
     final uri = Uri.parse('${AppConfig.apiBaseUrl}/accounting/journals');
-    final res = await http.post(uri, headers: _headers, body: jsonEncode(payload));
+    final res = await ApiTransport().post(uri, headers: _headers, body: jsonEncode(payload));
     final body = _process(res);
     final map = ApiService.extractMap(body);
     return JournalEntryModel.fromJson(map);
@@ -137,7 +131,7 @@ class AccountingService {
 
   Future<void> reverseJournalEntry(int id, String reason) async {
     final uri = Uri.parse('${AppConfig.apiBaseUrl}/accounting/journals/$id/reverse');
-    final res = await http.post(uri, headers: _headers, body: jsonEncode({'reason': reason}));
+    final res = await ApiTransport().post(uri, headers: _headers, body: jsonEncode({'reason': reason}));
     _process(res);
   }
 
@@ -160,7 +154,7 @@ class AccountingService {
     if (propertyId != null) query['propertyId'] = propertyId.toString();
 
     final uri = Uri.parse('${AppConfig.apiBaseUrl}/accounting/general-ledger').replace(queryParameters: query);
-    final res = await http.get(uri, headers: _headers);
+    final res = await ApiTransport().get(uri, headers: _headers);
     final body = _process(res);
     return ApiService.extractMap(body);
   }
@@ -172,7 +166,7 @@ class AccountingService {
     if (periodId != null) query['periodId'] = periodId;
 
     final uri = Uri.parse('${AppConfig.apiBaseUrl}/accounting/trial-balance').replace(queryParameters: query.isEmpty ? null : query);
-    final res = await http.get(uri, headers: _headers);
+    final res = await ApiTransport().get(uri, headers: _headers);
     return ApiService.extractMap(_process(res));
   }
 
@@ -183,7 +177,7 @@ class AccountingService {
     if (propertyId != null) query['propertyId'] = propertyId.toString();
 
     final uri = Uri.parse('${AppConfig.apiBaseUrl}/accounting/profit-and-loss').replace(queryParameters: query.isEmpty ? null : query);
-    final res = await http.get(uri, headers: _headers);
+    final res = await ApiTransport().get(uri, headers: _headers);
     return ApiService.extractMap(_process(res));
   }
 
@@ -193,7 +187,7 @@ class AccountingService {
     if (propertyId != null) query['propertyId'] = propertyId.toString();
 
     final uri = Uri.parse('${AppConfig.apiBaseUrl}/accounting/balance-sheet').replace(queryParameters: query.isEmpty ? null : query);
-    final res = await http.get(uri, headers: _headers);
+    final res = await ApiTransport().get(uri, headers: _headers);
     return ApiService.extractMap(_process(res));
   }
 
@@ -203,7 +197,7 @@ class AccountingService {
     if (endDate != null) query['endDate'] = endDate;
 
     final uri = Uri.parse('${AppConfig.apiBaseUrl}/accounting/cash-flow').replace(queryParameters: query.isEmpty ? null : query);
-    final res = await http.get(uri, headers: _headers);
+    final res = await ApiTransport().get(uri, headers: _headers);
     return ApiService.extractMap(_process(res));
   }
 
@@ -215,7 +209,7 @@ class AccountingService {
     if (endDate != null) query['endDate'] = endDate;
 
     final uri = Uri.parse('${AppConfig.apiBaseUrl}/accounting/subledgers/tenant').replace(queryParameters: query.isEmpty ? null : query);
-    final res = await http.get(uri, headers: _headers);
+    final res = await ApiTransport().get(uri, headers: _headers);
     return ApiService.extractMap(_process(res));
   }
 
@@ -226,7 +220,7 @@ class AccountingService {
     if (endDate != null) query['endDate'] = endDate;
 
     final uri = Uri.parse('${AppConfig.apiBaseUrl}/accounting/subledgers/owner').replace(queryParameters: query.isEmpty ? null : query);
-    final res = await http.get(uri, headers: _headers);
+    final res = await ApiTransport().get(uri, headers: _headers);
     return ApiService.extractMap(_process(res));
   }
 
@@ -235,7 +229,7 @@ class AccountingService {
     if (asOfDate != null) query['asOfDate'] = asOfDate;
 
     final uri = Uri.parse('${AppConfig.apiBaseUrl}/accounting/aging/ar').replace(queryParameters: query.isEmpty ? null : query);
-    final res = await http.get(uri, headers: _headers);
+    final res = await ApiTransport().get(uri, headers: _headers);
     return ApiService.extractMap(_process(res));
   }
 
@@ -245,7 +239,7 @@ class AccountingService {
     if (fiscalYear != null) query['fiscal_year'] = fiscalYear.toString();
 
     final uri = Uri.parse('${AppConfig.apiBaseUrl}/accounting/periods').replace(queryParameters: query.isEmpty ? null : query);
-    final res = await http.get(uri, headers: _headers);
+    final res = await ApiTransport().get(uri, headers: _headers);
     final data = _process(res);
     final list = ApiService.extractList(data);
     return list.map((e) => AccountingPeriodModel.fromJson(e as Map<String, dynamic>)).toList();
@@ -253,20 +247,20 @@ class AccountingService {
 
   Future<void> closePeriod(int periodId, {String? notes}) async {
     final uri = Uri.parse('${AppConfig.apiBaseUrl}/accounting/periods/$periodId/close');
-    final res = await http.post(uri, headers: _headers, body: jsonEncode({'notes': notes}));
+    final res = await ApiTransport().post(uri, headers: _headers, body: jsonEncode({'notes': notes}));
     _process(res);
   }
 
   Future<void> reopenPeriod(int periodId, {required String reason}) async {
     final uri = Uri.parse('${AppConfig.apiBaseUrl}/accounting/periods/$periodId/reopen');
-    final res = await http.post(uri, headers: _headers, body: jsonEncode({'reason': reason}));
+    final res = await ApiTransport().post(uri, headers: _headers, body: jsonEncode({'reason': reason}));
     _process(res);
   }
 
   // ─── Bootstrap Historical Postings ───
   Future<Map<String, dynamic>> migrateHistoricalPostings() async {
     final uri = Uri.parse('${AppConfig.apiBaseUrl}/accounting/migrate-historical');
-    final res = await http.post(uri, headers: _headers);
+    final res = await ApiTransport().post(uri, headers: _headers);
     return ApiService.extractMap(_process(res));
   }
 }

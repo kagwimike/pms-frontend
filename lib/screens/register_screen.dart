@@ -2,10 +2,10 @@ import 'package:flutter/material.dart';
 import 'package:google_fonts/google_fonts.dart';
 import 'package:flutter_animate/flutter_animate.dart';
 import 'package:url_launcher/url_launcher.dart';
-import 'package:intl/intl.dart';
 import '../theme/app_theme.dart';
 import '../services/auth_service.dart';
 import '../services/api_service.dart';
+import '../utils/password_policy.dart';
 import 'login_screen.dart';
 
 class RegisterScreen extends StatefulWidget {
@@ -60,14 +60,13 @@ class _RegisterScreenState extends State<RegisterScreen> {
   String _unitType = '2 Bedroom';
   final _unitRentController = TextEditingController(text: '35000');
 
-  // ── Step 4: Resident & Lease Activation ──
+  // ── Step 4: Tenant Invitation ──
   final _step4FormKey = GlobalKey<FormState>();
   final _tenantFirstNameController = TextEditingController();
   final _tenantLastNameController = TextEditingController();
   final _tenantPhoneController = TextEditingController();
+  final _tenantEmailController = TextEditingController();
   final _tenantIdController = TextEditingController();
-  final _leaseRentController = TextEditingController(text: '35000');
-  final _leaseDepositController = TextEditingController(text: '35000');
 
   // ── Step 5: Staff & Caretaker Delegation ──
   final _step5FormKey = GlobalKey<FormState>();
@@ -139,7 +138,11 @@ class _RegisterScreenState extends State<RegisterScreen> {
     {'code': 'DTB', 'name': 'Diamond Trust Bank (DTB)', 'paybill': '516600'},
     {'code': 'IM', 'name': 'I&M Bank Kenya', 'paybill': '542542'},
     {'code': 'FAMILY', 'name': 'Family Bank Kenya', 'paybill': '222111'},
-    {'code': 'MPESA', 'name': 'M-Pesa Business Buy Goods / Till', 'paybill': ''},
+    {
+      'code': 'MPESA',
+      'name': 'M-Pesa Business Buy Goods / Till',
+      'paybill': ''
+    },
   ];
 
   @override
@@ -194,9 +197,8 @@ class _RegisterScreenState extends State<RegisterScreen> {
     _tenantFirstNameController.dispose();
     _tenantLastNameController.dispose();
     _tenantPhoneController.dispose();
+    _tenantEmailController.dispose();
     _tenantIdController.dispose();
-    _leaseRentController.dispose();
-    _leaseDepositController.dispose();
 
     _staffNameController.dispose();
     _staffPhoneController.dispose();
@@ -208,7 +210,8 @@ class _RegisterScreenState extends State<RegisterScreen> {
     if (code == null) return;
     setState(() {
       _selectedBankCode = code;
-      final found = _kenyanBanks.firstWhere((b) => b['code'] == code, orElse: () => {'paybill': ''});
+      final found = _kenyanBanks.firstWhere((b) => b['code'] == code,
+          orElse: () => {'paybill': ''});
       if (found['paybill'] != null && found['paybill']!.isNotEmpty) {
         _paybillController.text = found['paybill']!;
       }
@@ -230,11 +233,13 @@ class _RegisterScreenState extends State<RegisterScreen> {
   void _goToNextStep() {
     if (_currentStep == 0) {
       if (!_step1FormKey.currentState!.validate()) {
-        _showToast('Please correct highlighted errors in the form.', isError: true);
+        _showToast('Please correct highlighted errors in the form.',
+            isError: true);
         return;
       }
       if (!_agreedToTerms) {
-        _showToast('Please agree to the PMS Pro Terms of Service to continue.', isError: true);
+        _showToast('Please agree to the PMS Pro Terms of Service to continue.',
+            isError: true);
         return;
       }
 
@@ -247,7 +252,9 @@ class _RegisterScreenState extends State<RegisterScreen> {
       // Auto-suggest bank account name if not filled
       if (_accountNameController.text.trim().isEmpty) {
         final agency = _agencyNameController.text.trim();
-        final name = agency.isNotEmpty ? agency : '${_firstNameController.text.trim()} ${_lastNameController.text.trim()}';
+        final name = agency.isNotEmpty
+            ? agency
+            : '${_firstNameController.text.trim()} ${_lastNameController.text.trim()}';
         _accountNameController.text = '$name Rent Collection A/C';
       }
 
@@ -255,13 +262,19 @@ class _RegisterScreenState extends State<RegisterScreen> {
     } else if (_currentStep == 1) {
       setState(() => _currentStep = 2);
     } else if (_currentStep == 2) {
-      // Sync unit rent to Step 4 lease rent
-      if (_unitRentController.text.trim().isNotEmpty) {
-        _leaseRentController.text = _unitRentController.text.trim();
-        _leaseDepositController.text = _unitRentController.text.trim();
-      }
       setState(() => _currentStep = 3);
     } else if (_currentStep == 3) {
+      final hasTenantDetails =
+          _tenantFirstNameController.text.trim().isNotEmpty ||
+              _tenantLastNameController.text.trim().isNotEmpty ||
+              _tenantPhoneController.text.trim().isNotEmpty ||
+              _tenantEmailController.text.trim().isNotEmpty ||
+              _tenantIdController.text.trim().isNotEmpty;
+      if (hasTenantDetails && !_step4FormKey.currentState!.validate()) {
+        _showToast('Add a valid email address to invite the tenant.',
+            isError: true);
+        return;
+      }
       setState(() => _currentStep = 4);
     }
   }
@@ -281,14 +294,14 @@ class _RegisterScreenState extends State<RegisterScreen> {
   void _showToast(String message, {bool isError = false}) {
     ScaffoldMessenger.of(context).showSnackBar(
       SnackBar(
-        content: Text(message, style: const TextStyle(fontWeight: FontWeight.w600)),
+        content:
+            Text(message, style: const TextStyle(fontWeight: FontWeight.w600)),
         backgroundColor: isError ? Colors.red.shade700 : AppTheme.teal,
         behavior: SnackBarBehavior.floating,
         shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
       ),
     );
   }
-
 
   // ── Single-Step Direct Registration for Residents / Tenants ──
   Future<void> _handleTenantRegister() async {
@@ -311,13 +324,16 @@ class _RegisterScreenState extends State<RegisterScreen> {
       _showToast('Welcome to PMS Pro! Tenant account created.');
       Navigator.of(context).pushReplacementNamed('/tenant-dashboard');
     } else {
-      _showToast(_authService.error ?? 'Tenant registration failed.', isError: true);
+      _showToast(_authService.error ?? 'Tenant registration failed.',
+          isError: true);
     }
   }
 
   // ── 5-Step Full Workspace Registration Submission ──
   Future<void> _handleFullWorkspaceSubmit() async {
     setState(() => _isSubmitting = true);
+    final invitationWarnings = <String>[];
+    var invitationsSent = 0;
 
     try {
       // 1. Register Owner / Agency Account
@@ -335,7 +351,10 @@ class _RegisterScreenState extends State<RegisterScreen> {
       if (!regSuccess) {
         if (!mounted) return;
         setState(() => _isSubmitting = false);
-        _showToast(_authService.error ?? 'Registration failed. Please check your credentials.', isError: true);
+        _showToast(
+            _authService.error ??
+                'Registration failed. Please check your credentials.',
+            isError: true);
         return;
       }
 
@@ -349,8 +368,12 @@ class _RegisterScreenState extends State<RegisterScreen> {
                 ? _accountNameController.text.trim()
                 : '${_agencyNameController.text.trim()} Rent Collection',
             'account_number': accountNo,
-            'paybill_number': _paybillController.text.trim().isNotEmpty ? _paybillController.text.trim() : null,
-            'branch_name': _branchController.text.trim().isNotEmpty ? _branchController.text.trim() : 'Nairobi Main',
+            'paybill_number': _paybillController.text.trim().isNotEmpty
+                ? _paybillController.text.trim()
+                : null,
+            'branch_name': _branchController.text.trim().isNotEmpty
+                ? _branchController.text.trim()
+                : 'Nairobi Main',
             'is_primary': true,
             'currency': 'KES',
           });
@@ -360,7 +383,6 @@ class _RegisterScreenState extends State<RegisterScreen> {
       }
 
       // 3. Step 3: First Property & Rental Unit (If filled)
-      int? createdUnitId;
       final propName = _propertyNameController.text.trim();
       if (propName.isNotEmpty) {
         try {
@@ -377,22 +399,23 @@ class _RegisterScreenState extends State<RegisterScreen> {
           final propId = propData['id'] ?? propData['property']?['id'];
 
           if (propId != null) {
-            final unitRes = await _apiService.createUnit({
+            await _apiService.createUnit({
               'property_id': propId,
-              'unit_number': _unitNumberController.text.trim().isNotEmpty ? _unitNumberController.text.trim() : 'A1',
+              'unit_number': _unitNumberController.text.trim().isNotEmpty
+                  ? _unitNumberController.text.trim()
+                  : 'A1',
               'unit_type': _unitType,
-              'rent_price': double.tryParse(_unitRentController.text.trim()) ?? 35000,
+              'rent_price':
+                  double.tryParse(_unitRentController.text.trim()) ?? 35000,
               'status': 'VACANT',
             });
-            final unitData = ApiService.extractMap(unitRes);
-            createdUnitId = unitData['id'] ?? unitData['unit']?['id'];
           }
         } catch (e) {
           debugPrint('Step 3 Property creation note: $e');
         }
       }
 
-      // 4. Step 4: Resident & Lease Activation (If filled)
+      // 4. Step 4: Tenant invitation (If filled)
       final tPhone = _tenantPhoneController.text.trim();
       final tFirst = _tenantFirstNameController.text.trim();
       if (tPhone.isNotEmpty && tFirst.isNotEmpty) {
@@ -402,34 +425,17 @@ class _RegisterScreenState extends State<RegisterScreen> {
           final tLast = _tenantLastNameController.text.trim();
           final tId = _tenantIdController.text.trim();
 
-          final tenantRes = await _apiService.createTenant({
+          await _apiService.createTenant({
             'username': tUsername,
-            'email': '$tUsername@pmspro.co.ke',
-            'password': 'TempPassword@123',
+            'email': _tenantEmailController.text.trim(),
             'phone': tPhone,
             'firstName': tFirst,
             'lastName': tLast.isNotEmpty ? tLast : 'Resident',
-            'tenantIdPassport': tId.isNotEmpty ? tId : '000000',
+            if (tId.isNotEmpty) 'tenantIdPassport': tId,
           });
-          final tData = ApiService.extractMap(tenantRes);
-          final tenantUserId = tData['user']?['id'] ?? tData['id'];
-
-          if (createdUnitId != null && tenantUserId != null) {
-            final now = DateTime.now();
-            final oneYearLater = DateTime(now.year + 1, now.month, now.day);
-            await _apiService.createLease({
-              'unit_id': createdUnitId,
-              'tenant_id': tenantUserId,
-              'rent_amount': double.tryParse(_leaseRentController.text.trim()) ?? 35000,
-              'deposit_amount': double.tryParse(_leaseDepositController.text.trim()) ?? 35000,
-              'start_date': DateFormat('yyyy-MM-dd').format(now),
-              'end_date': DateFormat('yyyy-MM-dd').format(oneYearLater),
-              'billing_day': 1,
-              'status': 'ACTIVE',
-            });
-          }
+          invitationsSent++;
         } catch (e) {
-          debugPrint('Step 4 Tenant/Lease creation note: $e');
+          invitationWarnings.add('Tenant invitation: $e');
         }
       }
 
@@ -438,30 +444,37 @@ class _RegisterScreenState extends State<RegisterScreen> {
       final sPhone = _staffPhoneController.text.trim();
       if (sName.isNotEmpty && sPhone.isNotEmpty) {
         try {
-          final cleanStaffPhone = sPhone.replaceAll(RegExp(r'[^0-9]'), '');
-          final sEmail = _staffEmailController.text.trim().isNotEmpty
-              ? _staffEmailController.text.trim()
-              : 'staff_$cleanStaffPhone@pmspro.co.ke';
-          final sUsername = sName.replaceAll(' ', '_').toLowerCase();
+          final sEmail = _staffEmailController.text.trim();
+          final sUsername = 'staff_${DateTime.now().microsecondsSinceEpoch}';
+          if (sEmail.isEmpty) {
+            throw Exception(
+                'A real staff email address is required to send an invitation.');
+          }
 
           await _apiService.createTeamMember({
             'username': sUsername,
             'email': sEmail,
             'phone': sPhone,
-            'password': 'StaffPassword@123',
             'role': _staffRole,
             'firstName': sName,
             'lastName': '',
           });
+          invitationsSent++;
         } catch (e) {
-          debugPrint('Step 5 Staff creation note: $e');
+          invitationWarnings.add('Staff invitation: $e');
         }
       }
 
       if (!mounted) return;
       setState(() => _isSubmitting = false);
 
-      _showToast('Welcome to PMS Pro! Workspace successfully initialized.');
+      final invitationSummary = invitationWarnings.isEmpty
+          ? '$invitationsSent invitation email(s) sent.'
+          : invitationWarnings.join(' ');
+      _showToast(
+        'Workspace created. $invitationSummary Add a lease after the tenant accepts their invitation.',
+        isError: invitationWarnings.isNotEmpty,
+      );
       Navigator.of(context).pushReplacementNamed('/owner-dashboard');
     } catch (e) {
       if (!mounted) return;
@@ -513,7 +526,8 @@ class _RegisterScreenState extends State<RegisterScreen> {
                   ),
                   child: ClipRRect(
                     borderRadius: BorderRadius.circular(28),
-                    child: isMobile ? _buildMobileLayout() : _buildDesktopLayout(),
+                    child:
+                        isMobile ? _buildMobileLayout() : _buildDesktopLayout(),
                   ),
                 ),
               ),
@@ -577,7 +591,8 @@ class _RegisterScreenState extends State<RegisterScreen> {
                   ),
                   borderRadius: BorderRadius.circular(12),
                 ),
-                child: const Icon(Icons.domain_add, color: Color(0xFF10231D), size: 22),
+                child: const Icon(Icons.domain_add,
+                    color: Color(0xFF10231D), size: 22),
               ),
               const SizedBox(width: 12),
               Column(
@@ -610,7 +625,8 @@ class _RegisterScreenState extends State<RegisterScreen> {
             decoration: BoxDecoration(
               color: const Color(0xFFE8A317).withValues(alpha: 0.2),
               borderRadius: BorderRadius.circular(20),
-              border: Border.all(color: const Color(0xFFE8A317).withValues(alpha: 0.5)),
+              border: Border.all(
+                  color: const Color(0xFFE8A317).withValues(alpha: 0.5)),
             ),
             child: Text(
               '★ 5-STEP WORKSPACE SETUP ON REGISTRATION',
@@ -665,7 +681,8 @@ class _RegisterScreenState extends State<RegisterScreen> {
                     ),
                   ],
                 ),
-                child: const Icon(Icons.domain_add, color: Color(0xFF0F2620), size: 26),
+                child: const Icon(Icons.domain_add,
+                    color: Color(0xFF0F2620), size: 26),
               ),
               const SizedBox(width: 14),
               Column(
@@ -684,7 +701,8 @@ class _RegisterScreenState extends State<RegisterScreen> {
                       ),
                       const SizedBox(width: 8),
                       Container(
-                        padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
+                        padding: const EdgeInsets.symmetric(
+                            horizontal: 6, vertical: 2),
                         decoration: BoxDecoration(
                           color: Colors.white.withValues(alpha: 0.12),
                           borderRadius: BorderRadius.circular(6),
@@ -720,7 +738,8 @@ class _RegisterScreenState extends State<RegisterScreen> {
             decoration: BoxDecoration(
               color: const Color(0xFFE8A317).withValues(alpha: 0.15),
               borderRadius: BorderRadius.circular(24),
-              border: Border.all(color: const Color(0xFFE8A317).withValues(alpha: 0.4)),
+              border: Border.all(
+                  color: const Color(0xFFE8A317).withValues(alpha: 0.4)),
             ),
             child: Row(
               mainAxisSize: MainAxisSize.min,
@@ -763,15 +782,20 @@ class _RegisterScreenState extends State<RegisterScreen> {
           const SizedBox(height: 32),
 
           // 5 Steps Visual Tracker on Sidebar
-          _buildSidebarStepTrackerItem(1, 'Administrator & Agency', 'Legal identity, KRA PIN & credentials', _currentStep >= 0),
+          _buildSidebarStepTrackerItem(1, 'Administrator & Agency',
+              'Legal identity, KRA PIN & credentials', _currentStep >= 0),
           const SizedBox(height: 14),
-          _buildSidebarStepTrackerItem(2, 'Bank & M-Pesa Setup', 'Equity, Co-op, KCB, Paybill auto-sync', _currentStep >= 1),
+          _buildSidebarStepTrackerItem(2, 'Bank & M-Pesa Setup',
+              'Equity, Co-op, KCB, Paybill auto-sync', _currentStep >= 1),
           const SizedBox(height: 14),
-          _buildSidebarStepTrackerItem(3, 'Property & Units', 'Apartments, units & rent pricing', _currentStep >= 2),
+          _buildSidebarStepTrackerItem(3, 'Property & Units',
+              'Apartments, units & rent pricing', _currentStep >= 2),
           const SizedBox(height: 14),
-          _buildSidebarStepTrackerItem(4, 'Resident & Lease', 'First tenant onboarding & deposit', _currentStep >= 3),
+          _buildSidebarStepTrackerItem(4, 'Tenant Invitation',
+              'First tenant onboarding & deposit', _currentStep >= 3),
           const SizedBox(height: 14),
-          _buildSidebarStepTrackerItem(5, 'Staff & Caretaker', 'Field officer & maintenance delegation', _currentStep >= 4),
+          _buildSidebarStepTrackerItem(5, 'Staff & Caretaker',
+              'Field officer & maintenance delegation', _currentStep >= 4),
 
           const SizedBox(height: 36),
 
@@ -792,7 +816,8 @@ class _RegisterScreenState extends State<RegisterScreen> {
                     color: const Color(0xFF25D366).withValues(alpha: 0.15),
                     borderRadius: BorderRadius.circular(10),
                   ),
-                  child: const Icon(Icons.chat_bubble_outline, color: Color(0xFF25D366), size: 20),
+                  child: const Icon(Icons.chat_bubble_outline,
+                      color: Color(0xFF25D366), size: 20),
                 ),
                 const SizedBox(width: 12),
                 Expanded(
@@ -822,7 +847,8 @@ class _RegisterScreenState extends State<RegisterScreen> {
                   onTap: _launchSupportWhatsApp,
                   borderRadius: BorderRadius.circular(8),
                   child: Container(
-                    padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
+                    padding:
+                        const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
                     decoration: BoxDecoration(
                       color: const Color(0xFF25D366),
                       borderRadius: BorderRadius.circular(8),
@@ -845,7 +871,8 @@ class _RegisterScreenState extends State<RegisterScreen> {
     );
   }
 
-  Widget _buildSidebarStepTrackerItem(int stepNumber, String title, String subtitle, bool isReached) {
+  Widget _buildSidebarStepTrackerItem(
+      int stepNumber, String title, String subtitle, bool isReached) {
     final isCurrent = _currentStep == (stepNumber - 1);
     return Row(
       crossAxisAlignment: CrossAxisAlignment.start,
@@ -861,7 +888,9 @@ class _RegisterScreenState extends State<RegisterScreen> {
                     : Colors.white.withValues(alpha: 0.1),
             shape: BoxShape.circle,
             border: Border.all(
-              color: isCurrent ? const Color(0xFFFBBF24) : Colors.white.withValues(alpha: 0.2),
+              color: isCurrent
+                  ? const Color(0xFFFBBF24)
+                  : Colors.white.withValues(alpha: 0.2),
               width: 1.5,
             ),
           ),
@@ -888,7 +917,9 @@ class _RegisterScreenState extends State<RegisterScreen> {
                 style: GoogleFonts.dmSans(
                   fontSize: 13,
                   fontWeight: isCurrent ? FontWeight.w800 : FontWeight.w600,
-                  color: isCurrent ? const Color(0xFFFBBF24) : Colors.white.withValues(alpha: isReached ? 0.95 : 0.55),
+                  color: isCurrent
+                      ? const Color(0xFFFBBF24)
+                      : Colors.white.withValues(alpha: isReached ? 0.95 : 0.55),
                 ),
               ),
               Text(
@@ -937,7 +968,8 @@ class _RegisterScreenState extends State<RegisterScreen> {
             children: [
               Text(
                 'Already have a PMS Pro account? ',
-                style: GoogleFonts.dmSans(fontSize: 13, color: const Color(0xFF6B7280)),
+                style: GoogleFonts.dmSans(
+                    fontSize: 13, color: const Color(0xFF6B7280)),
               ),
               MouseRegion(
                 cursor: SystemMouseCursors.click,
@@ -965,7 +997,8 @@ class _RegisterScreenState extends State<RegisterScreen> {
           Center(
             child: Text(
               'PMS Pro Cloud Platform • Nairobi, Kenya • Direct Support: 0702263303',
-              style: GoogleFonts.dmSans(fontSize: 11, color: const Color(0xFF9CA3AF)),
+              style: GoogleFonts.dmSans(
+                  fontSize: 11, color: const Color(0xFF9CA3AF)),
             ),
           ),
         ],
@@ -975,7 +1008,13 @@ class _RegisterScreenState extends State<RegisterScreen> {
 
   // ── Top Horizontal Stepper Indicator ──
   Widget _buildTopStepperIndicator() {
-    final stepTitles = ['Identity', 'Bank Setup', 'Properties', 'Resident', 'Staff'];
+    final stepTitles = [
+      'Identity',
+      'Bank Setup',
+      'Properties',
+      'Resident',
+      'Staff'
+    ];
 
     return Container(
       padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
@@ -1020,13 +1059,16 @@ class _RegisterScreenState extends State<RegisterScreen> {
                               ),
                               child: Center(
                                 child: isCompleted
-                                    ? const Icon(Icons.check, size: 14, color: Colors.white)
+                                    ? const Icon(Icons.check,
+                                        size: 14, color: Colors.white)
                                     : Text(
                                         '${index + 1}',
                                         style: GoogleFonts.dmSans(
                                           fontSize: 11,
                                           fontWeight: FontWeight.w800,
-                                          color: isCurrent ? Colors.white : const Color(0xFF6B7280),
+                                          color: isCurrent
+                                              ? Colors.white
+                                              : const Color(0xFF6B7280),
                                         ),
                                       ),
                               ),
@@ -1038,8 +1080,12 @@ class _RegisterScreenState extends State<RegisterScreen> {
                                   stepTitles[index],
                                   style: GoogleFonts.dmSans(
                                     fontSize: 12,
-                                    fontWeight: isCurrent ? FontWeight.w800 : FontWeight.w600,
-                                    color: isCurrent ? const Color(0xFF0F6B4F) : const Color(0xFF4B5563),
+                                    fontWeight: isCurrent
+                                        ? FontWeight.w800
+                                        : FontWeight.w600,
+                                    color: isCurrent
+                                        ? const Color(0xFF0F6B4F)
+                                        : const Color(0xFF4B5563),
                                   ),
                                   overflow: TextOverflow.ellipsis,
                                 ),
@@ -1053,7 +1099,9 @@ class _RegisterScreenState extends State<RegisterScreen> {
                       Container(
                         width: isCompact ? 10 : 20,
                         height: 2,
-                        color: _currentStep > index ? const Color(0xFF10B981) : const Color(0xFFE5E7EB),
+                        color: _currentStep > index
+                            ? const Color(0xFF10B981)
+                            : const Color(0xFFE5E7EB),
                       ),
                   ],
                 ),
@@ -1092,13 +1140,15 @@ class _RegisterScreenState extends State<RegisterScreen> {
                     const SizedBox(height: 3),
                     Text(
                       'Select your operational role and provide administrator credentials.',
-                      style: GoogleFonts.dmSans(fontSize: 13, color: const Color(0xFF6B7280)),
+                      style: GoogleFonts.dmSans(
+                          fontSize: 13, color: const Color(0xFF6B7280)),
                     ),
                   ],
                 ),
               ),
               Container(
-                padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
+                padding:
+                    const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
                 decoration: BoxDecoration(
                   color: const Color(0xFF0F6B4F).withValues(alpha: 0.1),
                   borderRadius: BorderRadius.circular(8),
@@ -1125,26 +1175,44 @@ class _RegisterScreenState extends State<RegisterScreen> {
               if (isNarrow) {
                 return Column(
                   children: [
-                    _buildRoleCard('AGENT', 'Rental Agency', 'Managing multiple properties', Icons.real_estate_agent_outlined),
+                    _buildRoleCard(
+                        'AGENT',
+                        'Rental Agency',
+                        'Managing multiple properties',
+                        Icons.real_estate_agent_outlined),
                     const SizedBox(height: 8),
-                    _buildRoleCard('LANDLORD', 'Property Owner', 'Managing own rental buildings', Icons.holiday_village_outlined),
+                    _buildRoleCard(
+                        'LANDLORD',
+                        'Property Owner',
+                        'Managing own rental buildings',
+                        Icons.holiday_village_outlined),
                     const SizedBox(height: 8),
-                    _buildRoleCard('TENANT', 'Tenant / Resident', 'Accessing lease & paying rent', Icons.person_pin_circle_outlined),
+                    _buildRoleCard(
+                        'TENANT',
+                        'Tenant / Resident',
+                        'Accessing lease & paying rent',
+                        Icons.person_pin_circle_outlined),
                   ],
                 );
               }
               return Row(
                 children: [
                   Expanded(
-                    child: _buildRoleCard('AGENT', 'Rental Agency', 'Multi-estate realtors', Icons.real_estate_agent_outlined),
+                    child: _buildRoleCard(
+                        'AGENT',
+                        'Rental Agency',
+                        'Multi-estate realtors',
+                        Icons.real_estate_agent_outlined),
                   ),
                   const SizedBox(width: 10),
                   Expanded(
-                    child: _buildRoleCard('LANDLORD', 'Landlord', 'Individual owner', Icons.holiday_village_outlined),
+                    child: _buildRoleCard('LANDLORD', 'Landlord',
+                        'Individual owner', Icons.holiday_village_outlined),
                   ),
                   const SizedBox(width: 10),
                   Expanded(
-                    child: _buildRoleCard('TENANT', 'Tenant', 'Resident portal', Icons.person_pin_circle_outlined),
+                    child: _buildRoleCard('TENANT', 'Tenant', 'Resident portal',
+                        Icons.person_pin_circle_outlined),
                   ),
                 ],
               );
@@ -1155,7 +1223,9 @@ class _RegisterScreenState extends State<RegisterScreen> {
           // Agency / Business details (Only if not tenant)
           if (_selectedRoleType != 'TENANT') ...[
             _buildSectionHeader(
-              _selectedRoleType == 'AGENT' ? 'AGENCY / COMPANY DETAILS' : 'ESTATE / PORTFOLIO DETAILS',
+              _selectedRoleType == 'AGENT'
+                  ? 'AGENCY / COMPANY DETAILS'
+                  : 'ESTATE / PORTFOLIO DETAILS',
               Icons.business_outlined,
             ),
             const SizedBox(height: 10),
@@ -1166,12 +1236,17 @@ class _RegisterScreenState extends State<RegisterScreen> {
                   child: TextFormField(
                     controller: _agencyNameController,
                     decoration: _inputDecoration(
-                      label: _selectedRoleType == 'AGENT' ? 'Agency / Company Name' : 'Portfolio / Estate Name',
-                      hint: _selectedRoleType == 'AGENT' ? 'e.g. Apex Realty & Lettings Ltd' : 'e.g. Skyline Properties',
+                      label: _selectedRoleType == 'AGENT'
+                          ? 'Agency / Company Name'
+                          : 'Portfolio / Estate Name',
+                      hint: _selectedRoleType == 'AGENT'
+                          ? 'e.g. Apex Realty & Lettings Ltd'
+                          : 'e.g. Skyline Properties',
                       icon: Icons.storefront_outlined,
                     ),
                     validator: (val) {
-                      if (_selectedRoleType == 'AGENT' && (val == null || val.trim().isEmpty)) {
+                      if (_selectedRoleType == 'AGENT' &&
+                          (val == null || val.trim().isEmpty)) {
                         return 'Agency name is required for rental agencies';
                       }
                       return null;
@@ -1190,7 +1265,12 @@ class _RegisterScreenState extends State<RegisterScreen> {
                       hint: 'County',
                       icon: Icons.location_on_outlined,
                     ),
-                    items: _counties.map((c) => DropdownMenuItem(value: c, child: Text(c, style: GoogleFonts.dmSans(fontSize: 13)))).toList(),
+                    items: _counties
+                        .map((c) => DropdownMenuItem(
+                            value: c,
+                            child: Text(c,
+                                style: GoogleFonts.dmSans(fontSize: 13))))
+                        .toList(),
                     onChanged: (val) {
                       if (val != null) setState(() => _selectedCounty = val);
                     },
@@ -1230,7 +1310,9 @@ class _RegisterScreenState extends State<RegisterScreen> {
 
           // Personal Admin Info
           _buildSectionHeader(
-            _selectedRoleType == 'TENANT' ? 'RESIDENT PERSONAL DETAILS' : 'ADMINISTRATOR PROFILE',
+            _selectedRoleType == 'TENANT'
+                ? 'RESIDENT PERSONAL DETAILS'
+                : 'ADMINISTRATOR PROFILE',
             Icons.person_outline,
           ),
           const SizedBox(height: 10),
@@ -1239,16 +1321,26 @@ class _RegisterScreenState extends State<RegisterScreen> {
               Expanded(
                 child: TextFormField(
                   controller: _firstNameController,
-                  decoration: _inputDecoration(label: 'First Name', hint: 'e.g. Kevin', icon: Icons.person_outline),
-                  validator: (val) => (val == null || val.trim().isEmpty) ? 'First name required' : null,
+                  decoration: _inputDecoration(
+                      label: 'First Name',
+                      hint: 'e.g. Kevin',
+                      icon: Icons.person_outline),
+                  validator: (val) => (val == null || val.trim().isEmpty)
+                      ? 'First name required'
+                      : null,
                 ),
               ),
               const SizedBox(width: 12),
               Expanded(
                 child: TextFormField(
                   controller: _lastNameController,
-                  decoration: _inputDecoration(label: 'Last Name', hint: 'e.g. Mwangi', icon: Icons.person_outline),
-                  validator: (val) => (val == null || val.trim().isEmpty) ? 'Last name required' : null,
+                  decoration: _inputDecoration(
+                      label: 'Last Name',
+                      hint: 'e.g. Mwangi',
+                      icon: Icons.person_outline),
+                  validator: (val) => (val == null || val.trim().isEmpty)
+                      ? 'Last name required'
+                      : null,
                 ),
               ),
             ],
@@ -1259,9 +1351,13 @@ class _RegisterScreenState extends State<RegisterScreen> {
               Expanded(
                 child: TextFormField(
                   controller: _usernameController,
-                  decoration: _inputDecoration(label: 'Username', hint: 'e.g. kevin_realtor', icon: Icons.alternate_email),
+                  decoration: _inputDecoration(
+                      label: 'Username',
+                      hint: 'e.g. kevin_realtor',
+                      icon: Icons.alternate_email),
                   validator: (val) {
-                    if (val == null || val.trim().isEmpty) return 'Username required';
+                    if (val == null || val.trim().isEmpty)
+                      return 'Username required';
                     if (val.trim().length < 3) return 'Min 3 chars';
                     if (val.contains(' ')) return 'No spaces allowed';
                     return null;
@@ -1273,8 +1369,13 @@ class _RegisterScreenState extends State<RegisterScreen> {
                 child: TextFormField(
                   controller: _nationalIdController,
                   keyboardType: TextInputType.number,
-                  decoration: _inputDecoration(label: 'National ID / Passport', hint: 'e.g. 29384756', icon: Icons.credit_card_outlined),
-                  validator: (val) => (val == null || val.trim().length < 6) ? 'Valid ID number required' : null,
+                  decoration: _inputDecoration(
+                      label: 'National ID / Passport',
+                      hint: 'e.g. 29384756',
+                      icon: Icons.credit_card_outlined),
+                  validator: (val) => (val == null || val.trim().length < 6)
+                      ? 'Valid ID number required'
+                      : null,
                 ),
               ),
             ],
@@ -1286,10 +1387,15 @@ class _RegisterScreenState extends State<RegisterScreen> {
                 child: TextFormField(
                   controller: _emailController,
                   keyboardType: TextInputType.emailAddress,
-                  decoration: _inputDecoration(label: 'Email Address', hint: 'official@domain.com', icon: Icons.mail_outline),
+                  decoration: _inputDecoration(
+                      label: 'Email Address',
+                      hint: 'official@domain.com',
+                      icon: Icons.mail_outline),
                   validator: (val) {
-                    if (val == null || val.trim().isEmpty) return 'Email required';
-                    if (!val.contains('@') || !val.contains('.')) return 'Invalid email';
+                    if (val == null || val.trim().isEmpty)
+                      return 'Email required';
+                    if (!val.contains('@') || !val.contains('.'))
+                      return 'Invalid email';
                     return null;
                   },
                 ),
@@ -1299,9 +1405,13 @@ class _RegisterScreenState extends State<RegisterScreen> {
                 child: TextFormField(
                   controller: _phoneController,
                   keyboardType: TextInputType.phone,
-                  decoration: _inputDecoration(label: 'Phone Number (M-Pesa)', hint: '0712345678', icon: Icons.phone_android_outlined),
+                  decoration: _inputDecoration(
+                      label: 'Phone Number (M-Pesa)',
+                      hint: '0712345678',
+                      icon: Icons.phone_android_outlined),
                   validator: (val) {
-                    if (val == null || val.trim().isEmpty) return 'Phone required';
+                    if (val == null || val.trim().isEmpty)
+                      return 'Phone required';
                     final clean = val.replaceAll(RegExp(r'[^0-9]'), '');
                     if (clean.length < 9) return 'Invalid phone number';
                     return null;
@@ -1321,13 +1431,22 @@ class _RegisterScreenState extends State<RegisterScreen> {
                 child: TextFormField(
                   controller: _passwordController,
                   obscureText: _obscurePassword,
-                  decoration: _inputDecoration(label: 'Password', hint: 'Min. 8 characters', icon: Icons.lock_outline).copyWith(
+                  decoration: _inputDecoration(
+                          label: 'Password',
+                          hint: 'At least 12 characters',
+                          icon: Icons.lock_outline)
+                      .copyWith(
                     suffixIcon: IconButton(
-                      icon: Icon(_obscurePassword ? Icons.visibility_off_outlined : Icons.visibility_outlined, size: 18),
-                      onPressed: () => setState(() => _obscurePassword = !_obscurePassword),
+                      icon: Icon(
+                          _obscurePassword
+                              ? Icons.visibility_off_outlined
+                              : Icons.visibility_outlined,
+                          size: 18),
+                      onPressed: () =>
+                          setState(() => _obscurePassword = !_obscurePassword),
                     ),
                   ),
-                  validator: (val) => (val == null || val.length < 8) ? 'Must be at least 8 chars' : null,
+                  validator: validatePassword,
                 ),
               ),
               const SizedBox(width: 12),
@@ -1335,13 +1454,24 @@ class _RegisterScreenState extends State<RegisterScreen> {
                 child: TextFormField(
                   controller: _confirmPasswordController,
                   obscureText: _obscureConfirm,
-                  decoration: _inputDecoration(label: 'Confirm Password', hint: 'Re-enter password', icon: Icons.lock_reset_outlined).copyWith(
+                  decoration: _inputDecoration(
+                          label: 'Confirm Password',
+                          hint: 'Re-enter password',
+                          icon: Icons.lock_reset_outlined)
+                      .copyWith(
                     suffixIcon: IconButton(
-                      icon: Icon(_obscureConfirm ? Icons.visibility_off_outlined : Icons.visibility_outlined, size: 18),
-                      onPressed: () => setState(() => _obscureConfirm = !_obscureConfirm),
+                      icon: Icon(
+                          _obscureConfirm
+                              ? Icons.visibility_off_outlined
+                              : Icons.visibility_outlined,
+                          size: 18),
+                      onPressed: () =>
+                          setState(() => _obscureConfirm = !_obscureConfirm),
                     ),
                   ),
-                  validator: (val) => (val != _passwordController.text) ? 'Passwords do not match' : null,
+                  validator: (val) => (val != _passwordController.text)
+                      ? 'Passwords do not match'
+                      : null,
                 ),
               ),
             ],
@@ -1363,16 +1493,19 @@ class _RegisterScreenState extends State<RegisterScreen> {
                   height: 22,
                   child: Checkbox(
                     value: _agreedToTerms,
-                    onChanged: (val) => setState(() => _agreedToTerms = val ?? false),
+                    onChanged: (val) =>
+                        setState(() => _agreedToTerms = val ?? false),
                     activeColor: const Color(0xFF0F6B4F),
-                    shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(5)),
+                    shape: RoundedRectangleBorder(
+                        borderRadius: BorderRadius.circular(5)),
                   ),
                 ),
                 const SizedBox(width: 10),
                 Expanded(
                   child: Text(
                     'I acknowledge and agree to PMS Pro Terms of Service, Privacy Policy and Kenya Data Protection Act regulations.',
-                    style: GoogleFonts.dmSans(fontSize: 12, color: const Color(0xFF4B5563)),
+                    style: GoogleFonts.dmSans(
+                        fontSize: 12, color: const Color(0xFF4B5563)),
                   ),
                 ),
               ],
@@ -1388,13 +1521,18 @@ class _RegisterScreenState extends State<RegisterScreen> {
               style: ElevatedButton.styleFrom(
                 backgroundColor: const Color(0xFF0F6B4F),
                 foregroundColor: Colors.white,
-                shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
+                shape: RoundedRectangleBorder(
+                    borderRadius: BorderRadius.circular(12)),
               ),
               child: _isSubmitting
                   ? const Row(
                       mainAxisAlignment: MainAxisAlignment.center,
                       children: [
-                        SizedBox(width: 20, height: 20, child: CircularProgressIndicator(strokeWidth: 2, color: Colors.white)),
+                        SizedBox(
+                            width: 20,
+                            height: 20,
+                            child: CircularProgressIndicator(
+                                strokeWidth: 2, color: Colors.white)),
                         SizedBox(width: 12),
                         Text('CREATING TENANT ACCOUNT...'),
                       ],
@@ -1403,8 +1541,13 @@ class _RegisterScreenState extends State<RegisterScreen> {
                       mainAxisAlignment: MainAxisAlignment.center,
                       children: [
                         Text(
-                          _selectedRoleType == 'TENANT' ? 'COMPLETE TENANT REGISTRATION' : 'CONTINUE TO BANK & M-PESA SETUP (STEP 2/5)',
-                          style: GoogleFonts.dmSans(fontSize: 14, fontWeight: FontWeight.w800, letterSpacing: 0.8),
+                          _selectedRoleType == 'TENANT'
+                              ? 'COMPLETE TENANT REGISTRATION'
+                              : 'CONTINUE TO BANK & M-PESA SETUP (STEP 2/5)',
+                          style: GoogleFonts.dmSans(
+                              fontSize: 14,
+                              fontWeight: FontWeight.w800,
+                              letterSpacing: 0.8),
                         ),
                         const SizedBox(width: 8),
                         const Icon(Icons.arrow_forward_rounded, size: 18),
@@ -1444,20 +1587,25 @@ class _RegisterScreenState extends State<RegisterScreen> {
                     const SizedBox(height: 3),
                     Text(
                       'Connect your collection bank account for real-time rent reconciliation.',
-                      style: GoogleFonts.dmSans(fontSize: 13, color: const Color(0xFF6B7280)),
+                      style: GoogleFonts.dmSans(
+                          fontSize: 13, color: const Color(0xFF6B7280)),
                     ),
                   ],
                 ),
               ),
               Container(
-                padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
+                padding:
+                    const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
                 decoration: BoxDecoration(
                   color: const Color(0xFF0F6B4F).withValues(alpha: 0.1),
                   borderRadius: BorderRadius.circular(8),
                 ),
                 child: Text(
                   'STEP 2 / 5',
-                  style: GoogleFonts.dmSans(fontSize: 11, fontWeight: FontWeight.w800, color: const Color(0xFF0F6B4F)),
+                  style: GoogleFonts.dmSans(
+                      fontSize: 11,
+                      fontWeight: FontWeight.w800,
+                      color: const Color(0xFF0F6B4F)),
                 ),
               ),
             ],
@@ -1470,16 +1618,21 @@ class _RegisterScreenState extends State<RegisterScreen> {
             decoration: BoxDecoration(
               color: const Color(0xFF0F6B4F).withValues(alpha: 0.08),
               borderRadius: BorderRadius.circular(12),
-              border: Border.all(color: const Color(0xFF0F6B4F).withValues(alpha: 0.2)),
+              border: Border.all(
+                  color: const Color(0xFF0F6B4F).withValues(alpha: 0.2)),
             ),
             child: Row(
               children: [
-                const Icon(Icons.security_update_good, color: Color(0xFF0F6B4F), size: 22),
+                const Icon(Icons.security_update_good,
+                    color: Color(0xFF0F6B4F), size: 22),
                 const SizedBox(width: 12),
                 Expanded(
                   child: Text(
                     'Direct Bank Reconciliation: Payments received via M-Pesa Paybill / Till will automatically clear against tenant invoices and deposit into this ledger.',
-                    style: GoogleFonts.dmSans(fontSize: 12, color: const Color(0xFF102820), height: 1.4),
+                    style: GoogleFonts.dmSans(
+                        fontSize: 12,
+                        color: const Color(0xFF102820),
+                        height: 1.4),
                   ),
                 ),
               ],
@@ -1488,15 +1641,20 @@ class _RegisterScreenState extends State<RegisterScreen> {
           const SizedBox(height: 20),
 
           // Bank Selection Dropdown
-          _buildSectionHeader('PRIMARY RENT COLLECTION BANK', Icons.account_balance_outlined),
+          _buildSectionHeader(
+              'PRIMARY RENT COLLECTION BANK', Icons.account_balance_outlined),
           const SizedBox(height: 10),
           DropdownButtonFormField<String>(
             initialValue: _selectedBankCode,
-            decoration: _inputDecoration(label: 'Commercial Bank', hint: 'Select Bank', icon: Icons.account_balance_outlined),
+            decoration: _inputDecoration(
+                label: 'Commercial Bank',
+                hint: 'Select Bank',
+                icon: Icons.account_balance_outlined),
             items: _kenyanBanks.map((b) {
               return DropdownMenuItem(
                 value: b['code'],
-                child: Text('${b['name']!} (${b['code']!})', style: GoogleFonts.dmSans(fontSize: 13)),
+                child: Text('${b['name']!} (${b['code']!})',
+                    style: GoogleFonts.dmSans(fontSize: 13)),
               );
             }).toList(),
             onChanged: _onBankSelected,
@@ -1509,7 +1667,10 @@ class _RegisterScreenState extends State<RegisterScreen> {
                 flex: 6,
                 child: TextFormField(
                   controller: _accountNameController,
-                  decoration: _inputDecoration(label: 'Account Name', hint: 'e.g. Apex Realty Rent Account', icon: Icons.badge_outlined),
+                  decoration: _inputDecoration(
+                      label: 'Account Name',
+                      hint: 'e.g. Apex Realty Rent Account',
+                      icon: Icons.badge_outlined),
                 ),
               ),
               const SizedBox(width: 12),
@@ -1518,7 +1679,10 @@ class _RegisterScreenState extends State<RegisterScreen> {
                 child: TextFormField(
                   controller: _accountNumberController,
                   keyboardType: TextInputType.number,
-                  decoration: _inputDecoration(label: 'Account Number', hint: 'e.g. 01129384756', icon: Icons.numbers_outlined),
+                  decoration: _inputDecoration(
+                      label: 'Account Number',
+                      hint: 'e.g. 01129384756',
+                      icon: Icons.numbers_outlined),
                 ),
               ),
             ],
@@ -1531,14 +1695,20 @@ class _RegisterScreenState extends State<RegisterScreen> {
                 child: TextFormField(
                   controller: _paybillController,
                   keyboardType: TextInputType.number,
-                  decoration: _inputDecoration(label: 'Paybill / Till Number', hint: 'e.g. 247247', icon: Icons.payments_outlined),
+                  decoration: _inputDecoration(
+                      label: 'Paybill / Till Number',
+                      hint: 'e.g. 247247',
+                      icon: Icons.payments_outlined),
                 ),
               ),
               const SizedBox(width: 12),
               Expanded(
                 child: TextFormField(
                   controller: _branchController,
-                  decoration: _inputDecoration(label: 'Branch Name', hint: 'e.g. Westlands / Kilimani', icon: Icons.location_city_outlined),
+                  decoration: _inputDecoration(
+                      label: 'Branch Name',
+                      hint: 'e.g. Westlands / Kilimani',
+                      icon: Icons.location_city_outlined),
                 ),
               ),
             ],
@@ -1554,14 +1724,18 @@ class _RegisterScreenState extends State<RegisterScreen> {
                 label: const Text('Back'),
                 style: OutlinedButton.styleFrom(
                   foregroundColor: const Color(0xFF4B5563),
-                  padding: const EdgeInsets.symmetric(horizontal: 18, vertical: 15),
-                  shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
+                  padding:
+                      const EdgeInsets.symmetric(horizontal: 18, vertical: 15),
+                  shape: RoundedRectangleBorder(
+                      borderRadius: BorderRadius.circular(12)),
                 ),
               ),
               const SizedBox(width: 12),
               TextButton(
                 onPressed: _skipStep,
-                child: Text('Skip for now', style: GoogleFonts.dmSans(fontSize: 13, color: const Color(0xFF6B7280))),
+                child: Text('Skip for now',
+                    style: GoogleFonts.dmSans(
+                        fontSize: 13, color: const Color(0xFF6B7280))),
               ),
               const Spacer(),
               ElevatedButton.icon(
@@ -1571,8 +1745,10 @@ class _RegisterScreenState extends State<RegisterScreen> {
                 style: ElevatedButton.styleFrom(
                   backgroundColor: const Color(0xFF0F6B4F),
                   foregroundColor: Colors.white,
-                  padding: const EdgeInsets.symmetric(horizontal: 22, vertical: 15),
-                  shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
+                  padding:
+                      const EdgeInsets.symmetric(horizontal: 22, vertical: 15),
+                  shape: RoundedRectangleBorder(
+                      borderRadius: BorderRadius.circular(12)),
                 ),
               ),
             ],
@@ -1609,27 +1785,33 @@ class _RegisterScreenState extends State<RegisterScreen> {
                     const SizedBox(height: 3),
                     Text(
                       'Add your first residential building, block or commercial arcade.',
-                      style: GoogleFonts.dmSans(fontSize: 13, color: const Color(0xFF6B7280)),
+                      style: GoogleFonts.dmSans(
+                          fontSize: 13, color: const Color(0xFF6B7280)),
                     ),
                   ],
                 ),
               ),
               Container(
-                padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
+                padding:
+                    const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
                 decoration: BoxDecoration(
                   color: const Color(0xFF0F6B4F).withValues(alpha: 0.1),
                   borderRadius: BorderRadius.circular(8),
                 ),
                 child: Text(
                   'STEP 3 / 5',
-                  style: GoogleFonts.dmSans(fontSize: 11, fontWeight: FontWeight.w800, color: const Color(0xFF0F6B4F)),
+                  style: GoogleFonts.dmSans(
+                      fontSize: 11,
+                      fontWeight: FontWeight.w800,
+                      color: const Color(0xFF0F6B4F)),
                 ),
               ),
             ],
           ),
           const SizedBox(height: 20),
 
-          _buildSectionHeader('BUILDING / PROPERTY DETAILS', Icons.apartment_outlined),
+          _buildSectionHeader(
+              'BUILDING / PROPERTY DETAILS', Icons.apartment_outlined),
           const SizedBox(height: 10),
           Row(
             children: [
@@ -1649,13 +1831,22 @@ class _RegisterScreenState extends State<RegisterScreen> {
                 flex: 4,
                 child: DropdownButtonFormField<String>(
                   initialValue: _propertyType,
-                  decoration: _inputDecoration(label: 'Property Type', hint: 'Type', icon: Icons.category_outlined),
+                  decoration: _inputDecoration(
+                      label: 'Property Type',
+                      hint: 'Type',
+                      icon: Icons.category_outlined),
                   items: const [
-                    DropdownMenuItem(value: 'APARTMENT', child: Text('Apartment Complex')),
-                    DropdownMenuItem(value: 'COMMERCIAL', child: Text('Commercial Plaza')),
-                    DropdownMenuItem(value: 'RESIDENTIAL', child: Text('Residential Houses')),
-                    DropdownMenuItem(value: 'VILLA', child: Text('Gated Villa')),
-                    DropdownMenuItem(value: 'MIXED_USE', child: Text('Mixed Use')),
+                    DropdownMenuItem(
+                        value: 'APARTMENT', child: Text('Apartment Complex')),
+                    DropdownMenuItem(
+                        value: 'COMMERCIAL', child: Text('Commercial Plaza')),
+                    DropdownMenuItem(
+                        value: 'RESIDENTIAL',
+                        child: Text('Residential Houses')),
+                    DropdownMenuItem(
+                        value: 'VILLA', child: Text('Gated Villa')),
+                    DropdownMenuItem(
+                        value: 'MIXED_USE', child: Text('Mixed Use')),
                   ],
                   onChanged: (val) {
                     if (val != null) setState(() => _propertyType = val);
@@ -1675,7 +1866,8 @@ class _RegisterScreenState extends State<RegisterScreen> {
           ),
           const SizedBox(height: 24),
 
-          _buildSectionHeader('INITIAL RENTAL UNIT', Icons.meeting_room_outlined),
+          _buildSectionHeader(
+              'INITIAL RENTAL UNIT', Icons.meeting_room_outlined),
           const SizedBox(height: 10),
           Row(
             children: [
@@ -1683,7 +1875,10 @@ class _RegisterScreenState extends State<RegisterScreen> {
                 flex: 3,
                 child: TextFormField(
                   controller: _unitNumberController,
-                  decoration: _inputDecoration(label: 'Unit Number / Code', hint: 'e.g. A101', icon: Icons.tag),
+                  decoration: _inputDecoration(
+                      label: 'Unit Number / Code',
+                      hint: 'e.g. A101',
+                      icon: Icons.tag),
                 ),
               ),
               const SizedBox(width: 12),
@@ -1691,14 +1886,23 @@ class _RegisterScreenState extends State<RegisterScreen> {
                 flex: 4,
                 child: DropdownButtonFormField<String>(
                   initialValue: _unitType,
-                  decoration: _inputDecoration(label: 'Unit Type', hint: 'Unit Type', icon: Icons.king_bed_outlined),
+                  decoration: _inputDecoration(
+                      label: 'Unit Type',
+                      hint: 'Unit Type',
+                      icon: Icons.king_bed_outlined),
                   items: const [
-                    DropdownMenuItem(value: '1 Bedroom', child: Text('1 Bedroom')),
-                    DropdownMenuItem(value: '2 Bedroom', child: Text('2 Bedroom')),
-                    DropdownMenuItem(value: '3 Bedroom', child: Text('3 Bedroom')),
-                    DropdownMenuItem(value: 'Bedsitter', child: Text('Bedsitter / Studio')),
-                    DropdownMenuItem(value: 'Office Space', child: Text('Office Suite')),
-                    DropdownMenuItem(value: 'Shop', child: Text('Commercial Shop')),
+                    DropdownMenuItem(
+                        value: '1 Bedroom', child: Text('1 Bedroom')),
+                    DropdownMenuItem(
+                        value: '2 Bedroom', child: Text('2 Bedroom')),
+                    DropdownMenuItem(
+                        value: '3 Bedroom', child: Text('3 Bedroom')),
+                    DropdownMenuItem(
+                        value: 'Bedsitter', child: Text('Bedsitter / Studio')),
+                    DropdownMenuItem(
+                        value: 'Office Space', child: Text('Office Suite')),
+                    DropdownMenuItem(
+                        value: 'Shop', child: Text('Commercial Shop')),
                   ],
                   onChanged: (val) {
                     if (val != null) setState(() => _unitType = val);
@@ -1711,7 +1915,10 @@ class _RegisterScreenState extends State<RegisterScreen> {
                 child: TextFormField(
                   controller: _unitRentController,
                   keyboardType: TextInputType.number,
-                  decoration: _inputDecoration(label: 'Monthly Rent (KES)', hint: 'e.g. 35000', icon: Icons.attach_money),
+                  decoration: _inputDecoration(
+                      label: 'Monthly Rent (KES)',
+                      hint: 'e.g. 35000',
+                      icon: Icons.attach_money),
                 ),
               ),
             ],
@@ -1727,14 +1934,18 @@ class _RegisterScreenState extends State<RegisterScreen> {
                 label: const Text('Back'),
                 style: OutlinedButton.styleFrom(
                   foregroundColor: const Color(0xFF4B5563),
-                  padding: const EdgeInsets.symmetric(horizontal: 18, vertical: 15),
-                  shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
+                  padding:
+                      const EdgeInsets.symmetric(horizontal: 18, vertical: 15),
+                  shape: RoundedRectangleBorder(
+                      borderRadius: BorderRadius.circular(12)),
                 ),
               ),
               const SizedBox(width: 12),
               TextButton(
                 onPressed: _skipStep,
-                child: Text('Skip for now', style: GoogleFonts.dmSans(fontSize: 13, color: const Color(0xFF6B7280))),
+                child: Text('Skip for now',
+                    style: GoogleFonts.dmSans(
+                        fontSize: 13, color: const Color(0xFF6B7280))),
               ),
               const Spacer(),
               ElevatedButton.icon(
@@ -1744,8 +1955,10 @@ class _RegisterScreenState extends State<RegisterScreen> {
                 style: ElevatedButton.styleFrom(
                   backgroundColor: const Color(0xFF0F6B4F),
                   foregroundColor: Colors.white,
-                  padding: const EdgeInsets.symmetric(horizontal: 22, vertical: 15),
-                  shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
+                  padding:
+                      const EdgeInsets.symmetric(horizontal: 22, vertical: 15),
+                  shape: RoundedRectangleBorder(
+                      borderRadius: BorderRadius.circular(12)),
                 ),
               ),
             ],
@@ -1756,7 +1969,7 @@ class _RegisterScreenState extends State<RegisterScreen> {
   }
 
   // ════════════════════════════════════════════════════════════════════════
-  // ── STEP 4: RESIDENT & LEASE ACTIVATION ──
+  // ── STEP 4: TENANT INVITATION ──
   // ════════════════════════════════════════════════════════════════════════
   Widget _buildStep4ResidentView() {
     return Form(
@@ -1772,7 +1985,7 @@ class _RegisterScreenState extends State<RegisterScreen> {
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
                     Text(
-                      'Step 4 of 5: First Resident & Lease',
+                      'Step 4 of 5: Invite a Tenant',
                       style: GoogleFonts.bricolageGrotesque(
                         fontSize: 22,
                         fontWeight: FontWeight.w800,
@@ -1782,41 +1995,53 @@ class _RegisterScreenState extends State<RegisterScreen> {
                     const SizedBox(height: 3),
                     Text(
                       'Onboard your first resident tenant with an automated lease agreement.',
-                      style: GoogleFonts.dmSans(fontSize: 13, color: const Color(0xFF6B7280)),
+                      style: GoogleFonts.dmSans(
+                          fontSize: 13, color: const Color(0xFF6B7280)),
                     ),
                   ],
                 ),
               ),
               Container(
-                padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
+                padding:
+                    const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
                 decoration: BoxDecoration(
                   color: const Color(0xFF0F6B4F).withValues(alpha: 0.1),
                   borderRadius: BorderRadius.circular(8),
                 ),
                 child: Text(
                   'STEP 4 / 5',
-                  style: GoogleFonts.dmSans(fontSize: 11, fontWeight: FontWeight.w800, color: const Color(0xFF0F6B4F)),
+                  style: GoogleFonts.dmSans(
+                      fontSize: 11,
+                      fontWeight: FontWeight.w800,
+                      color: const Color(0xFF0F6B4F)),
                 ),
               ),
             ],
           ),
           const SizedBox(height: 20),
 
-          _buildSectionHeader('TENANT PERSONAL INFO', Icons.person_pin_outlined),
+          _buildSectionHeader(
+              'TENANT PERSONAL INFO', Icons.person_pin_outlined),
           const SizedBox(height: 10),
           Row(
             children: [
               Expanded(
                 child: TextFormField(
                   controller: _tenantFirstNameController,
-                  decoration: _inputDecoration(label: 'Tenant First Name', hint: 'e.g. Daniel', icon: Icons.person_outline),
+                  decoration: _inputDecoration(
+                      label: 'Tenant First Name',
+                      hint: 'e.g. Daniel',
+                      icon: Icons.person_outline),
                 ),
               ),
               const SizedBox(width: 12),
               Expanded(
                 child: TextFormField(
                   controller: _tenantLastNameController,
-                  decoration: _inputDecoration(label: 'Tenant Last Name', hint: 'e.g. Otieno', icon: Icons.person_outline),
+                  decoration: _inputDecoration(
+                      label: 'Tenant Last Name',
+                      hint: 'e.g. Otieno',
+                      icon: Icons.person_outline),
                 ),
               ),
             ],
@@ -1828,7 +2053,10 @@ class _RegisterScreenState extends State<RegisterScreen> {
                 child: TextFormField(
                   controller: _tenantPhoneController,
                   keyboardType: TextInputType.phone,
-                  decoration: _inputDecoration(label: 'Tenant Phone (M-Pesa)', hint: '0712345678', icon: Icons.phone_android_outlined),
+                  decoration: _inputDecoration(
+                      label: 'Tenant Phone (M-Pesa)',
+                      hint: '0712345678',
+                      icon: Icons.phone_android_outlined),
                 ),
               ),
               const SizedBox(width: 12),
@@ -1836,33 +2064,47 @@ class _RegisterScreenState extends State<RegisterScreen> {
                 child: TextFormField(
                   controller: _tenantIdController,
                   keyboardType: TextInputType.number,
-                  decoration: _inputDecoration(label: 'National ID / Passport No', hint: 'e.g. 31234567', icon: Icons.credit_card_outlined),
+                  decoration: _inputDecoration(
+                      label: 'National ID / Passport No',
+                      hint: 'e.g. 31234567',
+                      icon: Icons.credit_card_outlined),
                 ),
               ),
             ],
           ),
+          const SizedBox(height: 12),
+          TextFormField(
+            controller: _tenantEmailController,
+            keyboardType: TextInputType.emailAddress,
+            decoration: _inputDecoration(
+              label: 'Tenant Email (required for invitation)',
+              hint: 'tenant@domain.com',
+              icon: Icons.mail_outline,
+            ),
+            validator: (value) {
+              final hasTenantDetails =
+                  _tenantFirstNameController.text.trim().isNotEmpty ||
+                      _tenantLastNameController.text.trim().isNotEmpty ||
+                      _tenantPhoneController.text.trim().isNotEmpty ||
+                      _tenantIdController.text.trim().isNotEmpty;
+              if (!hasTenantDetails &&
+                  (value == null || value.trim().isEmpty)) {
+                return null;
+              }
+              if (value == null ||
+                  !RegExp(r'^[^@\s]+@[^@\s]+\.[^@\s]+$')
+                      .hasMatch(value.trim())) {
+                return 'Enter a valid email address';
+              }
+              return null;
+            },
+          ),
           const SizedBox(height: 24),
 
-          _buildSectionHeader('LEASE FINANCIAL TERMS', Icons.receipt_long_outlined),
-          const SizedBox(height: 10),
-          Row(
-            children: [
-              Expanded(
-                child: TextFormField(
-                  controller: _leaseRentController,
-                  keyboardType: TextInputType.number,
-                  decoration: _inputDecoration(label: 'Agreed Rent (KES/mo)', hint: 'e.g. 35000', icon: Icons.payments_outlined),
-                ),
-              ),
-              const SizedBox(width: 12),
-              Expanded(
-                child: TextFormField(
-                  controller: _leaseDepositController,
-                  keyboardType: TextInputType.number,
-                  decoration: _inputDecoration(label: 'Security Deposit (KES)', hint: 'e.g. 35000', icon: Icons.savings_outlined),
-                ),
-              ),
-            ],
+          const SizedBox(height: 8),
+          Text(
+            'The tenant will set their own password from a one-time email invitation. Create the lease after they activate their account.',
+            style: GoogleFonts.dmSans(fontSize: 12, color: AppTheme.mutedText),
           ),
           const SizedBox(height: 28),
 
@@ -1875,14 +2117,18 @@ class _RegisterScreenState extends State<RegisterScreen> {
                 label: const Text('Back'),
                 style: OutlinedButton.styleFrom(
                   foregroundColor: const Color(0xFF4B5563),
-                  padding: const EdgeInsets.symmetric(horizontal: 18, vertical: 15),
-                  shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
+                  padding:
+                      const EdgeInsets.symmetric(horizontal: 18, vertical: 15),
+                  shape: RoundedRectangleBorder(
+                      borderRadius: BorderRadius.circular(12)),
                 ),
               ),
               const SizedBox(width: 12),
               TextButton(
                 onPressed: _skipStep,
-                child: Text('Skip for now', style: GoogleFonts.dmSans(fontSize: 13, color: const Color(0xFF6B7280))),
+                child: Text('Skip for now',
+                    style: GoogleFonts.dmSans(
+                        fontSize: 13, color: const Color(0xFF6B7280))),
               ),
               const Spacer(),
               ElevatedButton.icon(
@@ -1892,8 +2138,10 @@ class _RegisterScreenState extends State<RegisterScreen> {
                 style: ElevatedButton.styleFrom(
                   backgroundColor: const Color(0xFF0F6B4F),
                   foregroundColor: Colors.white,
-                  padding: const EdgeInsets.symmetric(horizontal: 22, vertical: 15),
-                  shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
+                  padding:
+                      const EdgeInsets.symmetric(horizontal: 22, vertical: 15),
+                  shape: RoundedRectangleBorder(
+                      borderRadius: BorderRadius.circular(12)),
                 ),
               ),
             ],
@@ -1930,27 +2178,33 @@ class _RegisterScreenState extends State<RegisterScreen> {
                     const SizedBox(height: 3),
                     Text(
                       'Appoint a caretaker or property manager, review and initialize your workspace.',
-                      style: GoogleFonts.dmSans(fontSize: 13, color: const Color(0xFF6B7280)),
+                      style: GoogleFonts.dmSans(
+                          fontSize: 13, color: const Color(0xFF6B7280)),
                     ),
                   ],
                 ),
               ),
               Container(
-                padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
+                padding:
+                    const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
                 decoration: BoxDecoration(
                   color: const Color(0xFF0F6B4F).withValues(alpha: 0.1),
                   borderRadius: BorderRadius.circular(8),
                 ),
                 child: Text(
                   'STEP 5 / 5',
-                  style: GoogleFonts.dmSans(fontSize: 11, fontWeight: FontWeight.w800, color: const Color(0xFF0F6B4F)),
+                  style: GoogleFonts.dmSans(
+                      fontSize: 11,
+                      fontWeight: FontWeight.w800,
+                      color: const Color(0xFF0F6B4F)),
                 ),
               ),
             ],
           ),
           const SizedBox(height: 20),
 
-          _buildSectionHeader('CARETAKER / TEAM MEMBER (OPTIONAL)', Icons.engineering_outlined),
+          _buildSectionHeader(
+              'CARETAKER / TEAM MEMBER (OPTIONAL)', Icons.engineering_outlined),
           const SizedBox(height: 10),
           Row(
             children: [
@@ -1958,7 +2212,10 @@ class _RegisterScreenState extends State<RegisterScreen> {
                 flex: 6,
                 child: TextFormField(
                   controller: _staffNameController,
-                  decoration: _inputDecoration(label: 'Staff Full Name', hint: 'e.g. Peter Kamau', icon: Icons.badge_outlined),
+                  decoration: _inputDecoration(
+                      label: 'Staff Full Name',
+                      hint: 'e.g. Peter Kamau',
+                      icon: Icons.badge_outlined),
                 ),
               ),
               const SizedBox(width: 12),
@@ -1966,12 +2223,18 @@ class _RegisterScreenState extends State<RegisterScreen> {
                 flex: 4,
                 child: DropdownButtonFormField<String>(
                   initialValue: _staffRole,
-                  decoration: _inputDecoration(label: 'Role / Designation', hint: 'Role', icon: Icons.work_outline),
+                  decoration: _inputDecoration(
+                      label: 'Role / Designation',
+                      hint: 'Role',
+                      icon: Icons.work_outline),
                   items: const [
-                    DropdownMenuItem(value: 'CARETAKER', child: Text('Caretaker / Porter')),
-                    DropdownMenuItem(value: 'AGENT', child: Text('Property Agent')),
-                    DropdownMenuItem(value: 'ACCOUNTANT', child: Text('Accountant')),
-                    DropdownMenuItem(value: 'FIELD_OFFICER', child: Text('Field Officer')),
+                    DropdownMenuItem(
+                        value: 'CARETAKER',
+                        child: Text('Caretaker / Field Officer / Porter')),
+                    DropdownMenuItem(
+                        value: 'AGENT', child: Text('Property Agent')),
+                    DropdownMenuItem(
+                        value: 'VENDOR', child: Text('Accountant / Vendor')),
                   ],
                   onChanged: (val) {
                     if (val != null) setState(() => _staffRole = val);
@@ -1987,7 +2250,10 @@ class _RegisterScreenState extends State<RegisterScreen> {
                 child: TextFormField(
                   controller: _staffPhoneController,
                   keyboardType: TextInputType.phone,
-                  decoration: _inputDecoration(label: 'Staff Phone Number', hint: '0722334455', icon: Icons.phone_android_outlined),
+                  decoration: _inputDecoration(
+                      label: 'Staff Phone Number',
+                      hint: '0722334455',
+                      icon: Icons.phone_android_outlined),
                 ),
               ),
               const SizedBox(width: 12),
@@ -1995,7 +2261,22 @@ class _RegisterScreenState extends State<RegisterScreen> {
                 child: TextFormField(
                   controller: _staffEmailController,
                   keyboardType: TextInputType.emailAddress,
-                  decoration: _inputDecoration(label: 'Staff Email (Optional)', hint: 'staff@domain.com', icon: Icons.mail_outline),
+                  decoration: _inputDecoration(
+                      label: 'Staff Email (required for invitation)',
+                      hint: 'staff@domain.com',
+                      icon: Icons.mail_outline),
+                  validator: (value) {
+                    if (_staffNameController.text.trim().isEmpty &&
+                        _staffPhoneController.text.trim().isEmpty) {
+                      return null;
+                    }
+                    if (value == null ||
+                        !RegExp(r'^[^@\s]+@[^@\s]+\.[^@\s]+$')
+                            .hasMatch(value.trim())) {
+                      return 'Enter a valid staff email address';
+                    }
+                    return null;
+                  },
                 ),
               ),
             ],
@@ -2003,7 +2284,8 @@ class _RegisterScreenState extends State<RegisterScreen> {
           const SizedBox(height: 24),
 
           // Summary Overview Card
-          _buildSectionHeader('PMS PRO WORKSPACE SUMMARY', Icons.fact_check_outlined),
+          _buildSectionHeader(
+              'PMS PRO WORKSPACE SUMMARY', Icons.fact_check_outlined),
           const SizedBox(height: 10),
           Container(
             padding: const EdgeInsets.all(18),
@@ -2067,8 +2349,10 @@ class _RegisterScreenState extends State<RegisterScreen> {
                 label: const Text('Back'),
                 style: OutlinedButton.styleFrom(
                   foregroundColor: const Color(0xFF4B5563),
-                  padding: const EdgeInsets.symmetric(horizontal: 18, vertical: 16),
-                  shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
+                  padding:
+                      const EdgeInsets.symmetric(horizontal: 18, vertical: 16),
+                  shape: RoundedRectangleBorder(
+                      borderRadius: BorderRadius.circular(12)),
                 ),
               ),
               const SizedBox(width: 14),
@@ -2076,18 +2360,24 @@ class _RegisterScreenState extends State<RegisterScreen> {
                 child: SizedBox(
                   height: 52,
                   child: ElevatedButton(
-                    onPressed: _isSubmitting ? null : _handleFullWorkspaceSubmit,
+                    onPressed:
+                        _isSubmitting ? null : _handleFullWorkspaceSubmit,
                     style: ElevatedButton.styleFrom(
                       backgroundColor: const Color(0xFF0F6B4F),
                       foregroundColor: Colors.white,
-                      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
+                      shape: RoundedRectangleBorder(
+                          borderRadius: BorderRadius.circular(12)),
                       elevation: 2,
                     ),
                     child: _isSubmitting
                         ? const Row(
                             mainAxisAlignment: MainAxisAlignment.center,
                             children: [
-                              SizedBox(width: 20, height: 20, child: CircularProgressIndicator(strokeWidth: 2, color: Colors.white)),
+                              SizedBox(
+                                  width: 20,
+                                  height: 20,
+                                  child: CircularProgressIndicator(
+                                      strokeWidth: 2, color: Colors.white)),
                               SizedBox(width: 12),
                               Text('INITIALIZING PMS PRO WORKSPACE...'),
                             ],
@@ -2095,11 +2385,15 @@ class _RegisterScreenState extends State<RegisterScreen> {
                         : Row(
                             mainAxisAlignment: MainAxisAlignment.center,
                             children: [
-                              const Icon(Icons.rocket_launch, color: Color(0xFFFBBF24), size: 20),
+                              const Icon(Icons.rocket_launch,
+                                  color: Color(0xFFFBBF24), size: 20),
                               const SizedBox(width: 10),
                               Text(
                                 'INITIALIZE & LAUNCH PMS PRO WORKSPACE',
-                                style: GoogleFonts.dmSans(fontSize: 14, fontWeight: FontWeight.w800, letterSpacing: 0.9),
+                                style: GoogleFonts.dmSans(
+                                    fontSize: 14,
+                                    fontWeight: FontWeight.w800,
+                                    letterSpacing: 0.9),
                               ),
                             ],
                           ),
@@ -2120,13 +2414,17 @@ class _RegisterScreenState extends State<RegisterScreen> {
         const SizedBox(width: 10),
         Text(
           '$label:',
-          style: GoogleFonts.dmSans(fontSize: 13, fontWeight: FontWeight.w700, color: const Color(0xFF374151)),
+          style: GoogleFonts.dmSans(
+              fontSize: 13,
+              fontWeight: FontWeight.w700,
+              color: const Color(0xFF374151)),
         ),
         const SizedBox(width: 8),
         Expanded(
           child: Text(
             value,
-            style: GoogleFonts.dmSans(fontSize: 13, color: const Color(0xFF4B5563)),
+            style: GoogleFonts.dmSans(
+                fontSize: 13, color: const Color(0xFF4B5563)),
             maxLines: 1,
             overflow: TextOverflow.ellipsis,
             textAlign: TextAlign.end,
@@ -2154,7 +2452,8 @@ class _RegisterScreenState extends State<RegisterScreen> {
     );
   }
 
-  Widget _buildRoleCard(String roleKey, String title, String subtitle, IconData icon) {
+  Widget _buildRoleCard(
+      String roleKey, String title, String subtitle, IconData icon) {
     final isSelected = _selectedRoleType == roleKey;
     return GestureDetector(
       onTap: () => setState(() => _selectedRoleType = roleKey),
@@ -2164,10 +2463,14 @@ class _RegisterScreenState extends State<RegisterScreen> {
           duration: const Duration(milliseconds: 200),
           padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
           decoration: BoxDecoration(
-            color: isSelected ? const Color(0xFF0F6B4F).withValues(alpha: 0.08) : const Color(0xFFF9FAFB),
+            color: isSelected
+                ? const Color(0xFF0F6B4F).withValues(alpha: 0.08)
+                : const Color(0xFFF9FAFB),
             borderRadius: BorderRadius.circular(14),
             border: Border.all(
-              color: isSelected ? const Color(0xFF0F6B4F) : const Color(0xFFE5E7EB),
+              color: isSelected
+                  ? const Color(0xFF0F6B4F)
+                  : const Color(0xFFE5E7EB),
               width: isSelected ? 2 : 1,
             ),
           ),
@@ -2177,7 +2480,9 @@ class _RegisterScreenState extends State<RegisterScreen> {
                 width: 36,
                 height: 36,
                 decoration: BoxDecoration(
-                  color: isSelected ? const Color(0xFF0F6B4F) : const Color(0xFFE5E7EB).withValues(alpha: 0.5),
+                  color: isSelected
+                      ? const Color(0xFF0F6B4F)
+                      : const Color(0xFFE5E7EB).withValues(alpha: 0.5),
                   borderRadius: BorderRadius.circular(10),
                 ),
                 child: Icon(
@@ -2195,8 +2500,11 @@ class _RegisterScreenState extends State<RegisterScreen> {
                       title,
                       style: GoogleFonts.dmSans(
                         fontSize: 13,
-                        fontWeight: isSelected ? FontWeight.w800 : FontWeight.w600,
-                        color: isSelected ? const Color(0xFF0F6B4F) : const Color(0xFF1F2937),
+                        fontWeight:
+                            isSelected ? FontWeight.w800 : FontWeight.w600,
+                        color: isSelected
+                            ? const Color(0xFF0F6B4F)
+                            : const Color(0xFF1F2937),
                       ),
                       maxLines: 1,
                       overflow: TextOverflow.ellipsis,
@@ -2204,7 +2512,8 @@ class _RegisterScreenState extends State<RegisterScreen> {
                     const SizedBox(height: 2),
                     Text(
                       subtitle,
-                      style: GoogleFonts.dmSans(fontSize: 11, color: const Color(0xFF6B7280)),
+                      style: GoogleFonts.dmSans(
+                          fontSize: 11, color: const Color(0xFF6B7280)),
                       maxLines: 1,
                       overflow: TextOverflow.ellipsis,
                     ),

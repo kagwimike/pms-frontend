@@ -200,7 +200,7 @@ class _RentalFinanceSettingsSectionState extends State<RentalFinanceSettingsSect
               children: [
                 Expanded(
                   child: DropdownButtonFormField<String>(
-                    value: _lateFeeType,
+                    initialValue: _lateFeeType,
                     decoration: const InputDecoration(labelText: 'Late Fee Model', border: OutlineInputBorder()),
                     items: const [
                       DropdownMenuItem(value: 'PERCENTAGE', child: Text('Percentage (%)')),
@@ -246,7 +246,7 @@ class _RentalFinanceSettingsSectionState extends State<RentalFinanceSettingsSect
               children: [
                 Expanded(
                   child: DropdownButtonFormField<String>(
-                    value: _defaultPaymentMethod,
+                    initialValue: _defaultPaymentMethod,
                     decoration: const InputDecoration(labelText: 'Default Payment Method', border: OutlineInputBorder()),
                     items: const [
                       DropdownMenuItem(value: 'MPESA', child: Text('M-Pesa (Daraja)')),
@@ -271,14 +271,14 @@ class _RentalFinanceSettingsSectionState extends State<RentalFinanceSettingsSect
               title: const Text('Allow Partial Rent Payments'),
               subtitle: const Text('Permits tenants to make installment payments towards open invoices'),
               value: _allowPartialPayments,
-              activeColor: AppTheme.teal,
+              activeThumbColor: AppTheme.teal,
               onChanged: (v) => setState(() => _allowPartialPayments = v),
             ),
             SwitchListTile(
               title: const Text('Require Deposit Refund Approval'),
               subtitle: const Text('Move-out deposit refunds require landlord/admin sign-off before payout'),
               value: _requireDepositApproval,
-              activeColor: AppTheme.teal,
+              activeThumbColor: AppTheme.teal,
               onChanged: (v) => setState(() => _requireDepositApproval = v),
             ),
             const SizedBox(height: 24),

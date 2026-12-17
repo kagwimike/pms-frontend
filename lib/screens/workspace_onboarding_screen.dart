@@ -1,7 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:google_fonts/google_fonts.dart';
 import 'package:url_launcher/url_launcher.dart';
-import 'package:intl/intl.dart';
 import '../theme/app_theme.dart';
 import '../services/api_service.dart';
 import '../services/auth_service.dart';
@@ -10,7 +9,8 @@ class WorkspaceOnboardingScreen extends StatefulWidget {
   const WorkspaceOnboardingScreen({super.key});
 
   @override
-  State<WorkspaceOnboardingScreen> createState() => _WorkspaceOnboardingScreenState();
+  State<WorkspaceOnboardingScreen> createState() =>
+      _WorkspaceOnboardingScreenState();
 }
 
 class _WorkspaceOnboardingScreenState extends State<WorkspaceOnboardingScreen> {
@@ -21,10 +21,11 @@ class _WorkspaceOnboardingScreenState extends State<WorkspaceOnboardingScreen> {
   int _activeStep = 0; // 0 to 4
 
   // Real-time backend status checks for the 5 steps
-  final bool _step1Completed = true; // Workspace Profile created on registration
+  final bool _step1Completed =
+      true; // Workspace Profile created on registration
   bool _step2Completed = false; // Bank Account & Paybill added
   bool _step3Completed = false; // Property & Units created
-  bool _step4Completed = false; // Tenant & Lease activated
+  bool _step4Completed = false; // Lease activated
   bool _step5Completed = false; // Team / Caretaker invited
 
   // Existing records from backend
@@ -60,16 +61,14 @@ class _WorkspaceOnboardingScreenState extends State<WorkspaceOnboardingScreen> {
   final _unitRentController = TextEditingController(text: '35000');
   bool _isSavingProperty = false;
 
-  // Form states for Step 4 (Tenant & Lease)
+  // Form states for Step 4 (Tenant invitation)
   final _step4FormKey = GlobalKey<FormState>();
   final _tenantFirstNameController = TextEditingController();
   final _tenantLastNameController = TextEditingController();
   final _tenantPhoneController = TextEditingController();
+  final _tenantEmailController = TextEditingController();
   final _tenantIdController = TextEditingController();
-  final _leaseRentController = TextEditingController(text: '35000');
-  final _leaseDepositController = TextEditingController(text: '35000');
-  int? _selectedLeaseUnitId;
-  bool _isSavingLease = false;
+  bool _isInvitingTenant = false;
 
   // Form states for Step 5 (Team & Caretaker)
   final _step5FormKey = GlobalKey<FormState>();
@@ -155,9 +154,8 @@ class _WorkspaceOnboardingScreenState extends State<WorkspaceOnboardingScreen> {
     _tenantFirstNameController.dispose();
     _tenantLastNameController.dispose();
     _tenantPhoneController.dispose();
+    _tenantEmailController.dispose();
     _tenantIdController.dispose();
-    _leaseRentController.dispose();
-    _leaseDepositController.dispose();
 
     _staffNameController.dispose();
     _staffPhoneController.dispose();
@@ -189,7 +187,10 @@ class _WorkspaceOnboardingScreenState extends State<WorkspaceOnboardingScreen> {
 
       final team = allUsers.where((u) {
         final role = u['role']?.toString().toUpperCase();
-        return role == 'CARETAKER' || role == 'AGENT' || role == 'ADMIN';
+        return role == 'CARETAKER' ||
+            role == 'AGENT' ||
+            role == 'VENDOR' ||
+            role == 'ADMIN';
       }).toList();
 
       if (mounted) {
@@ -216,10 +217,6 @@ class _WorkspaceOnboardingScreenState extends State<WorkspaceOnboardingScreen> {
             _activeStep = 4;
           } else {
             _activeStep = 0; // All done!
-          }
-
-          if (units.isNotEmpty && _selectedLeaseUnitId == null) {
-            _selectedLeaseUnitId = units.first['id'];
           }
 
           _isLoading = false;
@@ -262,21 +259,28 @@ class _WorkspaceOnboardingScreenState extends State<WorkspaceOnboardingScreen> {
         'bank_name': _selectedBankCode,
         'account_name': _accountNameController.text.trim(),
         'account_number': _accountNumberController.text.trim(),
-        'paybill_number': _paybillController.text.trim().isNotEmpty ? _paybillController.text.trim() : null,
-        'branch_name': _branchController.text.trim().isNotEmpty ? _branchController.text.trim() : null,
+        'paybill_number': _paybillController.text.trim().isNotEmpty
+            ? _paybillController.text.trim()
+            : null,
+        'branch_name': _branchController.text.trim().isNotEmpty
+            ? _branchController.text.trim()
+            : null,
         'is_primary': true,
         'currency': 'KES',
       });
 
       if (!mounted) return;
       ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(backgroundColor: AppTheme.teal, content: Text('Bank collection account saved successfully!')),
+        const SnackBar(
+            backgroundColor: AppTheme.teal,
+            content: Text('Bank collection account saved successfully!')),
       );
       await _loadAllWorkspaceData();
       setState(() => _activeStep = 2); // move to step 3
     } catch (e) {
       if (!mounted) return;
-      ScaffoldMessenger.of(context).showSnackBar(SnackBar(backgroundColor: Colors.red, content: Text('Error: $e')));
+      ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(backgroundColor: Colors.red, content: Text('Error: $e')));
     } finally {
       if (mounted) setState(() => _isSavingBank = false);
     }
@@ -303,78 +307,65 @@ class _WorkspaceOnboardingScreenState extends State<WorkspaceOnboardingScreen> {
           'property_id': newPropId,
           'unit_number': _unitNumberController.text.trim(),
           'unit_type': _unitType,
-          'rent_price': double.tryParse(_unitRentController.text.trim()) ?? 35000,
+          'rent_price':
+              double.tryParse(_unitRentController.text.trim()) ?? 35000,
           'status': 'VACANT',
         });
       }
 
       if (!mounted) return;
       ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(backgroundColor: AppTheme.teal, content: Text('Property & Initial Unit created successfully!')),
+        const SnackBar(
+            backgroundColor: AppTheme.teal,
+            content: Text('Property & Initial Unit created successfully!')),
       );
       await _loadAllWorkspaceData();
       setState(() => _activeStep = 3); // move to step 4
     } catch (e) {
       if (!mounted) return;
-      ScaffoldMessenger.of(context).showSnackBar(SnackBar(backgroundColor: Colors.red, content: Text('Error: $e')));
+      ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(backgroundColor: Colors.red, content: Text('Error: $e')));
     } finally {
       if (mounted) setState(() => _isSavingProperty = false);
     }
   }
 
-  // ─── Step 4 Action: Save Tenant & Lease ───
-  Future<void> _handleSaveTenantAndLease() async {
+  // ─── Step 4 Action: Invite Tenant ───
+  Future<void> _handleInviteTenant() async {
     if (!_step4FormKey.currentState!.validate()) return;
-    if (_selectedLeaseUnitId == null) {
-      ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(backgroundColor: Colors.red, content: Text('Please select a unit for the lease')),
-      );
-      return;
-    }
 
-    setState(() => _isSavingLease = true);
+    setState(() => _isInvitingTenant = true);
 
     try {
       final phone = _tenantPhoneController.text.trim();
-      final username = 'tenant_${phone.replaceAll(RegExp(r'[^0-9]'), '')}';
+      final email = _tenantEmailController.text.trim();
+      final username = 'tenant_${DateTime.now().microsecondsSinceEpoch}';
 
-      final tenantRes = await _apiService.createTenant({
+      await _apiService.createTenant({
         'username': username,
-        'email': '$username@pmspro.co.ke',
-        'password': 'TempPassword@123',
+        'email': email,
         'phone': phone,
         'firstName': _tenantFirstNameController.text.trim(),
         'lastName': _tenantLastNameController.text.trim(),
         'tenantIdPassport': _tenantIdController.text.trim(),
       });
-      final tenantData = ApiService.extractMap(tenantRes);
-      final tenantId = tenantData['user']?['id'] ?? tenantData['id'];
-
-      final now = DateTime.now();
-      final oneYearLater = DateTime(now.year + 1, now.month, now.day);
-
-      await _apiService.createLease({
-        'unit_id': _selectedLeaseUnitId,
-        'tenant_id': tenantId,
-        'rent_amount': double.tryParse(_leaseRentController.text.trim()) ?? 35000,
-        'deposit_amount': double.tryParse(_leaseDepositController.text.trim()) ?? 35000,
-        'start_date': DateFormat('yyyy-MM-dd').format(now),
-        'end_date': DateFormat('yyyy-MM-dd').format(oneYearLater),
-        'billing_day': 1,
-        'status': 'ACTIVE',
-      });
 
       if (!mounted) return;
       ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(backgroundColor: AppTheme.teal, content: Text('Tenant onboarded & Lease activated!')),
+        const SnackBar(
+          backgroundColor: AppTheme.teal,
+          content: Text(
+              'Invitation sent. Create the lease after the tenant activates their account.'),
+        ),
       );
       await _loadAllWorkspaceData();
       setState(() => _activeStep = 4); // move to step 5
     } catch (e) {
       if (!mounted) return;
-      ScaffoldMessenger.of(context).showSnackBar(SnackBar(backgroundColor: Colors.red, content: Text('Error: $e')));
+      ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(backgroundColor: Colors.red, content: Text('Error: $e')));
     } finally {
-      if (mounted) setState(() => _isSavingLease = false);
+      if (mounted) setState(() => _isInvitingTenant = false);
     }
   }
 
@@ -385,16 +376,13 @@ class _WorkspaceOnboardingScreenState extends State<WorkspaceOnboardingScreen> {
 
     try {
       final phone = _staffPhoneController.text.trim();
-      final email = _staffEmailController.text.trim().isNotEmpty
-          ? _staffEmailController.text.trim()
-          : 'staff_${phone.replaceAll(RegExp(r'[^0-9]'), '')}@pmspro.co.ke';
-      final username = _staffNameController.text.trim().replaceAll(' ', '_').toLowerCase();
+      final email = _staffEmailController.text.trim();
+      final username = 'staff_${DateTime.now().microsecondsSinceEpoch}';
 
       await _apiService.createTeamMember({
         'username': username,
         'email': email,
         'phone': phone,
-        'password': 'StaffPassword@123',
         'role': _staffRole,
         'firstName': _staffNameController.text.trim(),
         'lastName': '',
@@ -402,12 +390,15 @@ class _WorkspaceOnboardingScreenState extends State<WorkspaceOnboardingScreen> {
 
       if (!mounted) return;
       ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(backgroundColor: AppTheme.teal, content: Text('Team member added to PMS Pro workspace!')),
+        const SnackBar(
+            backgroundColor: AppTheme.teal,
+            content: Text('Invitation email sent to team member.')),
       );
       await _loadAllWorkspaceData();
     } catch (e) {
       if (!mounted) return;
-      ScaffoldMessenger.of(context).showSnackBar(SnackBar(backgroundColor: Colors.red, content: Text('Error: $e')));
+      ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(backgroundColor: Colors.red, content: Text('Error: $e')));
     } finally {
       if (mounted) setState(() => _isSavingStaff = false);
     }
@@ -432,7 +423,8 @@ class _WorkspaceOnboardingScreenState extends State<WorkspaceOnboardingScreen> {
                 color: AppTheme.brass,
                 borderRadius: BorderRadius.circular(8),
               ),
-              child: const Icon(Icons.rocket_launch, color: Color(0xFF10231D), size: 18),
+              child: const Icon(Icons.rocket_launch,
+                  color: Color(0xFF10231D), size: 18),
             ),
             const SizedBox(width: 10),
             Text(
@@ -450,7 +442,8 @@ class _WorkspaceOnboardingScreenState extends State<WorkspaceOnboardingScreen> {
             padding: const EdgeInsets.symmetric(horizontal: 12),
             child: TextButton.icon(
               onPressed: _launchWhatsAppSupport,
-              icon: const Icon(Icons.chat_bubble_outline, color: Color(0xFF25D366), size: 18),
+              icon: const Icon(Icons.chat_bubble_outline,
+                  color: Color(0xFF25D366), size: 18),
               label: Text(
                 isMobile ? 'Support' : 'WhatsApp Support (0702263303)',
                 style: GoogleFonts.dmSans(
@@ -461,7 +454,8 @@ class _WorkspaceOnboardingScreenState extends State<WorkspaceOnboardingScreen> {
               ),
               style: TextButton.styleFrom(
                 backgroundColor: Colors.white.withValues(alpha: 0.1),
-                shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(8)),
+                shape: RoundedRectangleBorder(
+                    borderRadius: BorderRadius.circular(8)),
               ),
             ),
           ),
@@ -515,7 +509,9 @@ class _WorkspaceOnboardingScreenState extends State<WorkspaceOnboardingScreen> {
       decoration: BoxDecoration(
         color: Colors.white,
         borderRadius: BorderRadius.circular(16),
-        border: Border.all(color: isDone ? AppTheme.teal : AppTheme.border, width: isDone ? 1.5 : 1.0),
+        border: Border.all(
+            color: isDone ? AppTheme.teal : AppTheme.border,
+            width: isDone ? 1.5 : 1.0),
         boxShadow: [
           BoxShadow(
             color: Colors.black.withValues(alpha: 0.03),
@@ -536,7 +532,9 @@ class _WorkspaceOnboardingScreenState extends State<WorkspaceOnboardingScreen> {
                     Row(
                       children: [
                         Text(
-                          isDone ? 'PMS Pro Workspace Fully Activated! 🚀' : 'Complete Your 5-Step Workspace Setup',
+                          isDone
+                              ? 'PMS Pro Workspace Fully Activated! 🚀'
+                              : 'Complete Your 5-Step Workspace Setup',
                           style: GoogleFonts.bricolageGrotesque(
                             fontSize: isMobile ? 18 : 22,
                             fontWeight: FontWeight.w800,
@@ -545,9 +543,11 @@ class _WorkspaceOnboardingScreenState extends State<WorkspaceOnboardingScreen> {
                         ),
                         const SizedBox(width: 8),
                         Container(
-                          padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
+                          padding: const EdgeInsets.symmetric(
+                              horizontal: 8, vertical: 3),
                           decoration: BoxDecoration(
-                            color: isDone ? AppTheme.teal : Colors.orange.shade700,
+                            color:
+                                isDone ? AppTheme.teal : Colors.orange.shade700,
                             borderRadius: BorderRadius.circular(6),
                           ),
                           child: Text(
@@ -566,7 +566,8 @@ class _WorkspaceOnboardingScreenState extends State<WorkspaceOnboardingScreen> {
                       isDone
                           ? 'All 5 operational pillars are live. Your properties, accounts, leases, and staff are active.'
                           : '$_completedStepsCount of 5 steps completed. Follow the guided steps below to configure your system.',
-                      style: GoogleFonts.dmSans(fontSize: 13, color: AppTheme.mutedText),
+                      style: GoogleFonts.dmSans(
+                          fontSize: 13, color: AppTheme.mutedText),
                     ),
                   ],
                 ),
@@ -574,7 +575,8 @@ class _WorkspaceOnboardingScreenState extends State<WorkspaceOnboardingScreen> {
               if (!isMobile) ...[
                 const SizedBox(width: 16),
                 ElevatedButton.icon(
-                  onPressed: () => Navigator.of(context).pushReplacementNamed('/owner-dashboard'),
+                  onPressed: () => Navigator.of(context)
+                      .pushReplacementNamed('/owner-dashboard'),
                   icon: const Icon(Icons.dashboard_outlined, size: 16),
                   label: const Text('Go to Dashboard'),
                   style: AppTheme.actionButtonStyle,
@@ -624,7 +626,8 @@ class _WorkspaceOnboardingScreenState extends State<WorkspaceOnboardingScreen> {
               onTap: () => setState(() => _activeStep = index),
               borderRadius: BorderRadius.circular(12),
               child: Container(
-                padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
+                padding:
+                    const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
                 decoration: BoxDecoration(
                   color: isSelected
                       ? AppTheme.navy
@@ -633,7 +636,9 @@ class _WorkspaceOnboardingScreenState extends State<WorkspaceOnboardingScreen> {
                   border: Border.all(
                     color: isSelected
                         ? AppTheme.navy
-                        : (isDone ? AppTheme.teal.withValues(alpha: 0.4) : AppTheme.border),
+                        : (isDone
+                            ? AppTheme.teal.withValues(alpha: 0.4)
+                            : AppTheme.border),
                     width: isSelected ? 1.5 : 1.0,
                   ),
                 ),
@@ -645,16 +650,20 @@ class _WorkspaceOnboardingScreenState extends State<WorkspaceOnboardingScreen> {
                       decoration: BoxDecoration(
                         color: isSelected
                             ? Colors.white.withValues(alpha: 0.2)
-                            : (isDone ? AppTheme.teal : const Color(0xFFE2E8F0)),
+                            : (isDone
+                                ? AppTheme.teal
+                                : const Color(0xFFE2E8F0)),
                         shape: BoxShape.circle,
                       ),
                       child: Center(
                         child: isDone
-                            ? const Icon(Icons.check, size: 14, color: Colors.white)
+                            ? const Icon(Icons.check,
+                                size: 14, color: Colors.white)
                             : Text(
                                 step['num'].toString(),
                                 style: GoogleFonts.dmSans(
-                                  color: isSelected ? Colors.white : AppTheme.navy,
+                                  color:
+                                      isSelected ? Colors.white : AppTheme.navy,
                                   fontSize: 12,
                                   fontWeight: FontWeight.w700,
                                 ),
@@ -668,7 +677,8 @@ class _WorkspaceOnboardingScreenState extends State<WorkspaceOnboardingScreen> {
                         color: isSelected
                             ? Colors.white
                             : (isDone ? AppTheme.teal : AppTheme.navy),
-                        fontWeight: isSelected ? FontWeight.w700 : FontWeight.w600,
+                        fontWeight:
+                            isSelected ? FontWeight.w700 : FontWeight.w600,
                         fontSize: 13,
                       ),
                     ),
@@ -708,7 +718,8 @@ class _WorkspaceOnboardingScreenState extends State<WorkspaceOnboardingScreen> {
     return _buildStepWrapper(
       stepNumber: 1,
       title: 'Workspace Identity & Agency Settings',
-      subtitle: 'Confirm your business name, county, and tax compliance settings.',
+      subtitle:
+          'Confirm your business name, county, and tax compliance settings.',
       isDone: _step1Completed,
       child: Form(
         key: _step1FormKey,
@@ -724,7 +735,8 @@ class _WorkspaceOnboardingScreenState extends State<WorkspaceOnboardingScreen> {
               ),
               child: Row(
                 children: [
-                  const Icon(Icons.verified_user, color: AppTheme.teal, size: 24),
+                  const Icon(Icons.verified_user,
+                      color: AppTheme.teal, size: 24),
                   const SizedBox(width: 12),
                   Expanded(
                     child: Column(
@@ -732,11 +744,15 @@ class _WorkspaceOnboardingScreenState extends State<WorkspaceOnboardingScreen> {
                       children: [
                         Text(
                           'Administrator Account Active',
-                          style: GoogleFonts.dmSans(fontWeight: FontWeight.w700, color: AppTheme.navy, fontSize: 13),
+                          style: GoogleFonts.dmSans(
+                              fontWeight: FontWeight.w700,
+                              color: AppTheme.navy,
+                              fontSize: 13),
                         ),
                         Text(
                           'Logged in as ${user?.username ?? 'Admin'} (${user?.email ?? 'official@pmspro.co.ke'}) • Role: ${user?.role ?? 'OWNER'}',
-                          style: GoogleFonts.dmSans(color: AppTheme.mutedText, fontSize: 12),
+                          style: GoogleFonts.dmSans(
+                              color: AppTheme.mutedText, fontSize: 12),
                         ),
                       ],
                     ),
@@ -756,7 +772,9 @@ class _WorkspaceOnboardingScreenState extends State<WorkspaceOnboardingScreen> {
                       hintText: 'e.g. Apex Property Managers Ltd',
                       prefixIcon: Icon(Icons.business),
                     ),
-                    validator: (v) => v == null || v.trim().isEmpty ? 'Agency name required' : null,
+                    validator: (v) => v == null || v.trim().isEmpty
+                        ? 'Agency name required'
+                        : null,
                   ),
                 ),
                 const SizedBox(width: 12),
@@ -770,7 +788,9 @@ class _WorkspaceOnboardingScreenState extends State<WorkspaceOnboardingScreen> {
                       labelText: 'County / Region',
                       prefixIcon: Icon(Icons.location_on),
                     ),
-                    items: _counties.map((c) => DropdownMenuItem(value: c, child: Text(c))).toList(),
+                    items: _counties
+                        .map((c) => DropdownMenuItem(value: c, child: Text(c)))
+                        .toList(),
                     onChanged: (val) {
                       if (val != null) setState(() => _selectedCounty = val);
                     },
@@ -810,7 +830,8 @@ class _WorkspaceOnboardingScreenState extends State<WorkspaceOnboardingScreen> {
               children: [
                 Text(
                   '✓ Step 1 verified and recorded.',
-                  style: GoogleFonts.dmSans(color: AppTheme.teal, fontWeight: FontWeight.w700),
+                  style: GoogleFonts.dmSans(
+                      color: AppTheme.teal, fontWeight: FontWeight.w700),
                 ),
                 ElevatedButton.icon(
                   onPressed: () => setState(() => _activeStep = 1),
@@ -833,7 +854,8 @@ class _WorkspaceOnboardingScreenState extends State<WorkspaceOnboardingScreen> {
     return _buildStepWrapper(
       stepNumber: 2,
       title: 'Commercial Bank Account & M-Pesa Rails',
-      subtitle: 'Configure your primary rent reception account (Equity, Co-op, KCB, NCBA, Stanbic) & Paybills.',
+      subtitle:
+          'Configure your primary rent reception account (Equity, Co-op, KCB, NCBA, Stanbic) & Paybills.',
       isDone: _step2Completed,
       child: Form(
         key: _step2FormKey,
@@ -846,11 +868,13 @@ class _WorkspaceOnboardingScreenState extends State<WorkspaceOnboardingScreen> {
                 decoration: BoxDecoration(
                   color: const Color(0xFFF0FDF4),
                   borderRadius: BorderRadius.circular(12),
-                  border: Border.all(color: AppTheme.teal.withValues(alpha: 0.3)),
+                  border:
+                      Border.all(color: AppTheme.teal.withValues(alpha: 0.3)),
                 ),
                 child: Row(
                   children: [
-                    const Icon(Icons.check_circle, color: AppTheme.teal, size: 28),
+                    const Icon(Icons.check_circle,
+                        color: AppTheme.teal, size: 28),
                     const SizedBox(width: 12),
                     Expanded(
                       child: Column(
@@ -858,18 +882,24 @@ class _WorkspaceOnboardingScreenState extends State<WorkspaceOnboardingScreen> {
                         children: [
                           Text(
                             'Active Bank Account Linked',
-                            style: GoogleFonts.dmSans(fontWeight: FontWeight.w700, color: AppTheme.navy, fontSize: 14),
+                            style: GoogleFonts.dmSans(
+                                fontWeight: FontWeight.w700,
+                                color: AppTheme.navy,
+                                fontSize: 14),
                           ),
                           Text(
                             '${_bankAccounts.first['bank_name']} — ${_bankAccounts.first['account_name']} (A/C: ${_bankAccounts.first['account_number']})',
-                            style: GoogleFonts.dmSans(color: AppTheme.mutedText, fontSize: 12),
+                            style: GoogleFonts.dmSans(
+                                color: AppTheme.mutedText, fontSize: 12),
                           ),
                         ],
                       ),
                     ),
                     ElevatedButton(
                       onPressed: () => setState(() => _activeStep = 2),
-                      style: ElevatedButton.styleFrom(backgroundColor: AppTheme.teal, foregroundColor: Colors.white),
+                      style: ElevatedButton.styleFrom(
+                          backgroundColor: AppTheme.teal,
+                          foregroundColor: Colors.white),
                       child: const Text('Next: Step 3'),
                     ),
                   ],
@@ -878,8 +908,13 @@ class _WorkspaceOnboardingScreenState extends State<WorkspaceOnboardingScreen> {
               const SizedBox(height: 18),
             ],
             Text(
-              _bankAccounts.isNotEmpty ? 'Add Another Receiving Bank Account' : 'Set Up Primary Reception Account',
-              style: GoogleFonts.dmSans(fontWeight: FontWeight.w700, fontSize: 14, color: AppTheme.navy),
+              _bankAccounts.isNotEmpty
+                  ? 'Add Another Receiving Bank Account'
+                  : 'Set Up Primary Reception Account',
+              style: GoogleFonts.dmSans(
+                  fontWeight: FontWeight.w700,
+                  fontSize: 14,
+                  color: AppTheme.navy),
             ),
             const SizedBox(height: 12),
             Row(
@@ -888,25 +923,38 @@ class _WorkspaceOnboardingScreenState extends State<WorkspaceOnboardingScreen> {
                   flex: 5,
                   child: DropdownButtonFormField<String>(
                     initialValue: _selectedBankCode,
-                    decoration: const InputDecoration(labelText: 'Commercial Bank', prefixIcon: Icon(Icons.account_balance)),
+                    decoration: const InputDecoration(
+                        labelText: 'Commercial Bank',
+                        prefixIcon: Icon(Icons.account_balance)),
                     items: const [
-                      DropdownMenuItem(value: 'EQUITY', child: Text('Equity Bank Kenya')),
-                      DropdownMenuItem(value: 'COOP', child: Text('Co-operative Bank of Kenya')),
-                      DropdownMenuItem(value: 'KCB', child: Text('KCB Bank Kenya')),
-                      DropdownMenuItem(value: 'NCBA', child: Text('NCBA Bank Kenya')),
-                      DropdownMenuItem(value: 'STANBIC', child: Text('Stanbic Bank Kenya')),
-                      DropdownMenuItem(value: 'ABSA', child: Text('Absa Bank Kenya')),
-                      DropdownMenuItem(value: 'DTB', child: Text('Diamond Trust Bank (DTB)')),
+                      DropdownMenuItem(
+                          value: 'EQUITY', child: Text('Equity Bank Kenya')),
+                      DropdownMenuItem(
+                          value: 'COOP',
+                          child: Text('Co-operative Bank of Kenya')),
+                      DropdownMenuItem(
+                          value: 'KCB', child: Text('KCB Bank Kenya')),
+                      DropdownMenuItem(
+                          value: 'NCBA', child: Text('NCBA Bank Kenya')),
+                      DropdownMenuItem(
+                          value: 'STANBIC', child: Text('Stanbic Bank Kenya')),
+                      DropdownMenuItem(
+                          value: 'ABSA', child: Text('Absa Bank Kenya')),
+                      DropdownMenuItem(
+                          value: 'DTB',
+                          child: Text('Diamond Trust Bank (DTB)')),
                     ],
                     onChanged: (val) {
                       if (val != null) {
                         setState(() {
                           _selectedBankCode = val;
-                          if (val == 'EQUITY') _paybillController.text = '247247';
+                          if (val == 'EQUITY')
+                            _paybillController.text = '247247';
                           if (val == 'COOP') _paybillController.text = '400200';
                           if (val == 'KCB') _paybillController.text = '522522';
                           if (val == 'NCBA') _paybillController.text = '888888';
-                          if (val == 'STANBIC') _paybillController.text = '600100';
+                          if (val == 'STANBIC')
+                            _paybillController.text = '600100';
                         });
                       }
                     },
@@ -917,8 +965,13 @@ class _WorkspaceOnboardingScreenState extends State<WorkspaceOnboardingScreen> {
                   flex: 5,
                   child: TextFormField(
                     controller: _accountNumberController,
-                    decoration: const InputDecoration(labelText: 'Account Number', hintText: '0180293847291', prefixIcon: Icon(Icons.tag)),
-                    validator: (v) => v == null || v.trim().isEmpty ? 'Account number required' : null,
+                    decoration: const InputDecoration(
+                        labelText: 'Account Number',
+                        hintText: '0180293847291',
+                        prefixIcon: Icon(Icons.tag)),
+                    validator: (v) => v == null || v.trim().isEmpty
+                        ? 'Account number required'
+                        : null,
                   ),
                 ),
               ],
@@ -929,15 +982,21 @@ class _WorkspaceOnboardingScreenState extends State<WorkspaceOnboardingScreen> {
                 Expanded(
                   child: TextFormField(
                     controller: _accountNameController,
-                    decoration: const InputDecoration(labelText: 'Account Name', hintText: 'PMS Pro Client Holding A/C'),
-                    validator: (v) => v == null || v.trim().isEmpty ? 'Account name required' : null,
+                    decoration: const InputDecoration(
+                        labelText: 'Account Name',
+                        hintText: 'PMS Pro Client Holding A/C'),
+                    validator: (v) => v == null || v.trim().isEmpty
+                        ? 'Account name required'
+                        : null,
                   ),
                 ),
                 const SizedBox(width: 12),
                 Expanded(
                   child: TextFormField(
                     controller: _paybillController,
-                    decoration: const InputDecoration(labelText: 'Paybill / Till Number', hintText: 'e.g. 247247'),
+                    decoration: const InputDecoration(
+                        labelText: 'Paybill / Till Number',
+                        hintText: 'e.g. 247247'),
                   ),
                 ),
               ],
@@ -952,8 +1011,16 @@ class _WorkspaceOnboardingScreenState extends State<WorkspaceOnboardingScreen> {
                 ),
                 ElevatedButton.icon(
                   onPressed: _isSavingBank ? null : _handleSaveBank,
-                  icon: _isSavingBank ? const SizedBox(width: 16, height: 16, child: CircularProgressIndicator(strokeWidth: 2, color: Colors.white)) : const Icon(Icons.check, size: 16),
-                  label: Text(_isSavingBank ? 'Saving Account...' : 'Save Bank & Proceed'),
+                  icon: _isSavingBank
+                      ? const SizedBox(
+                          width: 16,
+                          height: 16,
+                          child: CircularProgressIndicator(
+                              strokeWidth: 2, color: Colors.white))
+                      : const Icon(Icons.check, size: 16),
+                  label: Text(_isSavingBank
+                      ? 'Saving Account...'
+                      : 'Save Bank & Proceed'),
                   style: AppTheme.actionButtonStyle,
                 ),
               ],
@@ -971,7 +1038,8 @@ class _WorkspaceOnboardingScreenState extends State<WorkspaceOnboardingScreen> {
     return _buildStepWrapper(
       stepNumber: 3,
       title: 'Properties & Rental Units Portfolio',
-      subtitle: 'Add your first building, estate, or commercial complex, along with its initial rental unit.',
+      subtitle:
+          'Add your first building, estate, or commercial complex, along with its initial rental unit.',
       isDone: _step3Completed,
       child: Form(
         key: _step3FormKey,
@@ -984,21 +1052,28 @@ class _WorkspaceOnboardingScreenState extends State<WorkspaceOnboardingScreen> {
                 decoration: BoxDecoration(
                   color: const Color(0xFFF0FDF4),
                   borderRadius: BorderRadius.circular(12),
-                  border: Border.all(color: AppTheme.teal.withValues(alpha: 0.3)),
+                  border:
+                      Border.all(color: AppTheme.teal.withValues(alpha: 0.3)),
                 ),
                 child: Row(
                   children: [
-                    const Icon(Icons.check_circle, color: AppTheme.teal, size: 28),
+                    const Icon(Icons.check_circle,
+                        color: AppTheme.teal, size: 28),
                     const SizedBox(width: 12),
                     Expanded(
                       child: Text(
                         '${_properties.length} Properties & ${_units.length} Units registered in your PMS Pro workspace.',
-                        style: GoogleFonts.dmSans(fontWeight: FontWeight.w700, color: AppTheme.navy, fontSize: 13),
+                        style: GoogleFonts.dmSans(
+                            fontWeight: FontWeight.w700,
+                            color: AppTheme.navy,
+                            fontSize: 13),
                       ),
                     ),
                     ElevatedButton(
                       onPressed: () => setState(() => _activeStep = 3),
-                      style: ElevatedButton.styleFrom(backgroundColor: AppTheme.teal, foregroundColor: Colors.white),
+                      style: ElevatedButton.styleFrom(
+                          backgroundColor: AppTheme.teal,
+                          foregroundColor: Colors.white),
                       child: const Text('Next: Step 4'),
                     ),
                   ],
@@ -1006,7 +1081,11 @@ class _WorkspaceOnboardingScreenState extends State<WorkspaceOnboardingScreen> {
               ),
               const SizedBox(height: 18),
             ],
-            Text('Property Details', style: GoogleFonts.dmSans(fontWeight: FontWeight.w700, fontSize: 14, color: AppTheme.navy)),
+            Text('Property Details',
+                style: GoogleFonts.dmSans(
+                    fontWeight: FontWeight.w700,
+                    fontSize: 14,
+                    color: AppTheme.navy)),
             const SizedBox(height: 10),
             Row(
               children: [
@@ -1014,8 +1093,13 @@ class _WorkspaceOnboardingScreenState extends State<WorkspaceOnboardingScreen> {
                   flex: 6,
                   child: TextFormField(
                     controller: _propertyNameController,
-                    decoration: const InputDecoration(labelText: 'Property Name', hintText: 'e.g. Kilimani Heights Apartments', prefixIcon: Icon(Icons.home_work)),
-                    validator: (v) => v == null || v.trim().isEmpty ? 'Property name required' : null,
+                    decoration: const InputDecoration(
+                        labelText: 'Property Name',
+                        hintText: 'e.g. Kilimani Heights Apartments',
+                        prefixIcon: Icon(Icons.home_work)),
+                    validator: (v) => v == null || v.trim().isEmpty
+                        ? 'Property name required'
+                        : null,
                   ),
                 ),
                 const SizedBox(width: 12),
@@ -1023,11 +1107,16 @@ class _WorkspaceOnboardingScreenState extends State<WorkspaceOnboardingScreen> {
                   flex: 4,
                   child: DropdownButtonFormField<String>(
                     initialValue: _propertyType,
-                    decoration: const InputDecoration(labelText: 'Property Category'),
+                    decoration:
+                        const InputDecoration(labelText: 'Property Category'),
                     items: const [
-                      DropdownMenuItem(value: 'APARTMENT', child: Text('Apartment / Flat')),
-                      DropdownMenuItem(value: 'COMMERCIAL', child: Text('Commercial Space')),
-                      DropdownMenuItem(value: 'RESIDENTIAL', child: Text('Residential Villa')),
+                      DropdownMenuItem(
+                          value: 'APARTMENT', child: Text('Apartment / Flat')),
+                      DropdownMenuItem(
+                          value: 'COMMERCIAL', child: Text('Commercial Space')),
+                      DropdownMenuItem(
+                          value: 'RESIDENTIAL',
+                          child: Text('Residential Villa')),
                     ],
                     onChanged: (val) {
                       if (val != null) setState(() => _propertyType = val);
@@ -1039,11 +1128,19 @@ class _WorkspaceOnboardingScreenState extends State<WorkspaceOnboardingScreen> {
             const SizedBox(height: 12),
             TextFormField(
               controller: _propertyAddressController,
-              decoration: const InputDecoration(labelText: 'Address & Neighborhood', hintText: 'e.g. Dennis Pritt Rd, Kilimani, Nairobi', prefixIcon: Icon(Icons.location_on)),
-              validator: (v) => v == null || v.trim().isEmpty ? 'Address required' : null,
+              decoration: const InputDecoration(
+                  labelText: 'Address & Neighborhood',
+                  hintText: 'e.g. Dennis Pritt Rd, Kilimani, Nairobi',
+                  prefixIcon: Icon(Icons.location_on)),
+              validator: (v) =>
+                  v == null || v.trim().isEmpty ? 'Address required' : null,
             ),
             const SizedBox(height: 18),
-            Text('Initial Rental Unit', style: GoogleFonts.dmSans(fontWeight: FontWeight.w700, fontSize: 14, color: AppTheme.navy)),
+            Text('Initial Rental Unit',
+                style: GoogleFonts.dmSans(
+                    fontWeight: FontWeight.w700,
+                    fontSize: 14,
+                    color: AppTheme.navy)),
             const SizedBox(height: 10),
             Row(
               children: [
@@ -1051,8 +1148,11 @@ class _WorkspaceOnboardingScreenState extends State<WorkspaceOnboardingScreen> {
                   flex: 3,
                   child: TextFormField(
                     controller: _unitNumberController,
-                    decoration: const InputDecoration(labelText: 'Unit Door / No.', hintText: 'A1'),
-                    validator: (v) => v == null || v.trim().isEmpty ? 'Unit number required' : null,
+                    decoration: const InputDecoration(
+                        labelText: 'Unit Door / No.', hintText: 'A1'),
+                    validator: (v) => v == null || v.trim().isEmpty
+                        ? 'Unit number required'
+                        : null,
                   ),
                 ),
                 const SizedBox(width: 12),
@@ -1062,11 +1162,15 @@ class _WorkspaceOnboardingScreenState extends State<WorkspaceOnboardingScreen> {
                     initialValue: _unitType,
                     decoration: const InputDecoration(labelText: 'Unit Type'),
                     items: const [
-                      DropdownMenuItem(value: '1 Bedroom', child: Text('1 Bedroom')),
-                      DropdownMenuItem(value: '2 Bedroom', child: Text('2 Bedroom')),
-                      DropdownMenuItem(value: '3 Bedroom', child: Text('3 Bedroom')),
+                      DropdownMenuItem(
+                          value: '1 Bedroom', child: Text('1 Bedroom')),
+                      DropdownMenuItem(
+                          value: '2 Bedroom', child: Text('2 Bedroom')),
+                      DropdownMenuItem(
+                          value: '3 Bedroom', child: Text('3 Bedroom')),
                       DropdownMenuItem(value: 'Studio', child: Text('Studio')),
-                      DropdownMenuItem(value: 'Bedsitter', child: Text('Bedsitter')),
+                      DropdownMenuItem(
+                          value: 'Bedsitter', child: Text('Bedsitter')),
                     ],
                     onChanged: (val) {
                       if (val != null) setState(() => _unitType = val);
@@ -1079,8 +1183,10 @@ class _WorkspaceOnboardingScreenState extends State<WorkspaceOnboardingScreen> {
                   child: TextFormField(
                     controller: _unitRentController,
                     keyboardType: TextInputType.number,
-                    decoration: const InputDecoration(labelText: 'Rent Price (KSh)', hintText: '35000'),
-                    validator: (v) => v == null || v.trim().isEmpty ? 'Rent required' : null,
+                    decoration: const InputDecoration(
+                        labelText: 'Rent Price (KSh)', hintText: '35000'),
+                    validator: (v) =>
+                        v == null || v.trim().isEmpty ? 'Rent required' : null,
                   ),
                 ),
               ],
@@ -1094,9 +1200,18 @@ class _WorkspaceOnboardingScreenState extends State<WorkspaceOnboardingScreen> {
                   child: const Text('Back to Step 2'),
                 ),
                 ElevatedButton.icon(
-                  onPressed: _isSavingProperty ? null : _handleSavePropertyAndUnit,
-                  icon: _isSavingProperty ? const SizedBox(width: 16, height: 16, child: CircularProgressIndicator(strokeWidth: 2, color: Colors.white)) : const Icon(Icons.check, size: 16),
-                  label: Text(_isSavingProperty ? 'Saving Property...' : 'Save Property & Proceed'),
+                  onPressed:
+                      _isSavingProperty ? null : _handleSavePropertyAndUnit,
+                  icon: _isSavingProperty
+                      ? const SizedBox(
+                          width: 16,
+                          height: 16,
+                          child: CircularProgressIndicator(
+                              strokeWidth: 2, color: Colors.white))
+                      : const Icon(Icons.check, size: 16),
+                  label: Text(_isSavingProperty
+                      ? 'Saving Property...'
+                      : 'Save Property & Proceed'),
                   style: AppTheme.actionButtonStyle,
                 ),
               ],
@@ -1113,8 +1228,9 @@ class _WorkspaceOnboardingScreenState extends State<WorkspaceOnboardingScreen> {
   Widget _buildStep4Leases(bool isMobile) {
     return _buildStepWrapper(
       stepNumber: 4,
-      title: 'Tenant & Lease Activation',
-      subtitle: 'Onboard your first resident with contact details and activate their lease contract.',
+      title: 'Invite a Tenant',
+      subtitle:
+          'Send a one-time email invitation. Create the lease after the tenant activates their account.',
       isDone: _step4Completed,
       child: Form(
         key: _step4FormKey,
@@ -1127,21 +1243,28 @@ class _WorkspaceOnboardingScreenState extends State<WorkspaceOnboardingScreen> {
                 decoration: BoxDecoration(
                   color: const Color(0xFFF0FDF4),
                   borderRadius: BorderRadius.circular(12),
-                  border: Border.all(color: AppTheme.teal.withValues(alpha: 0.3)),
+                  border:
+                      Border.all(color: AppTheme.teal.withValues(alpha: 0.3)),
                 ),
                 child: Row(
                   children: [
-                    const Icon(Icons.check_circle, color: AppTheme.teal, size: 28),
+                    const Icon(Icons.check_circle,
+                        color: AppTheme.teal, size: 28),
                     const SizedBox(width: 12),
                     Expanded(
                       child: Text(
                         '${_leases.length} Active Leases managing rent billing in your workspace.',
-                        style: GoogleFonts.dmSans(fontWeight: FontWeight.w700, color: AppTheme.navy, fontSize: 13),
+                        style: GoogleFonts.dmSans(
+                            fontWeight: FontWeight.w700,
+                            color: AppTheme.navy,
+                            fontSize: 13),
                       ),
                     ),
                     ElevatedButton(
                       onPressed: () => setState(() => _activeStep = 4),
-                      style: ElevatedButton.styleFrom(backgroundColor: AppTheme.teal, foregroundColor: Colors.white),
+                      style: ElevatedButton.styleFrom(
+                          backgroundColor: AppTheme.teal,
+                          foregroundColor: Colors.white),
                       child: const Text('Next: Step 5'),
                     ),
                   ],
@@ -1149,23 +1272,33 @@ class _WorkspaceOnboardingScreenState extends State<WorkspaceOnboardingScreen> {
               ),
               const SizedBox(height: 18),
             ],
-            Text('Resident Personal Details', style: GoogleFonts.dmSans(fontWeight: FontWeight.w700, fontSize: 14, color: AppTheme.navy)),
+            Text('Resident Personal Details',
+                style: GoogleFonts.dmSans(
+                    fontWeight: FontWeight.w700,
+                    fontSize: 14,
+                    color: AppTheme.navy)),
             const SizedBox(height: 10),
             Row(
               children: [
                 Expanded(
                   child: TextFormField(
                     controller: _tenantFirstNameController,
-                    decoration: const InputDecoration(labelText: 'First Name', hintText: 'James'),
-                    validator: (v) => v == null || v.trim().isEmpty ? 'First name required' : null,
+                    decoration: const InputDecoration(
+                        labelText: 'First Name', hintText: 'James'),
+                    validator: (v) => v == null || v.trim().isEmpty
+                        ? 'First name required'
+                        : null,
                   ),
                 ),
                 const SizedBox(width: 12),
                 Expanded(
                   child: TextFormField(
                     controller: _tenantLastNameController,
-                    decoration: const InputDecoration(labelText: 'Last Name', hintText: 'Kariuki'),
-                    validator: (v) => v == null || v.trim().isEmpty ? 'Last name required' : null,
+                    decoration: const InputDecoration(
+                        labelText: 'Last Name', hintText: 'Kariuki'),
+                    validator: (v) => v == null || v.trim().isEmpty
+                        ? 'Last name required'
+                        : null,
                   ),
                 ),
               ],
@@ -1177,8 +1310,12 @@ class _WorkspaceOnboardingScreenState extends State<WorkspaceOnboardingScreen> {
                   child: TextFormField(
                     controller: _tenantPhoneController,
                     keyboardType: TextInputType.phone,
-                    decoration: const InputDecoration(labelText: 'M-Pesa Phone Number', hintText: '0712345678', prefixIcon: Icon(Icons.phone_android)),
-                    validator: (v) => v == null || v.trim().isEmpty ? 'Phone required' : null,
+                    decoration: const InputDecoration(
+                        labelText: 'M-Pesa Phone Number',
+                        hintText: '0712345678',
+                        prefixIcon: Icon(Icons.phone_android)),
+                    validator: (v) =>
+                        v == null || v.trim().isEmpty ? 'Phone required' : null,
                   ),
                 ),
                 const SizedBox(width: 12),
@@ -1186,51 +1323,35 @@ class _WorkspaceOnboardingScreenState extends State<WorkspaceOnboardingScreen> {
                   child: TextFormField(
                     controller: _tenantIdController,
                     keyboardType: TextInputType.number,
-                    decoration: const InputDecoration(labelText: 'National ID / Passport', hintText: '29384756'),
-                    validator: (v) => v == null || v.trim().isEmpty ? 'National ID required' : null,
+                    decoration: const InputDecoration(
+                        labelText: 'National ID / Passport',
+                        hintText: '29384756'),
+                    validator: (v) => v == null || v.trim().isEmpty
+                        ? 'National ID required'
+                        : null,
                   ),
                 ),
               ],
             ),
+            const SizedBox(height: 12),
+            TextFormField(
+              controller: _tenantEmailController,
+              keyboardType: TextInputType.emailAddress,
+              decoration: const InputDecoration(
+                labelText: 'Tenant Email Address',
+                hintText: 'tenant@example.com',
+                prefixIcon: Icon(Icons.email),
+              ),
+              validator: (v) => v == null ||
+                      !RegExp(r'^[^@\s]+@[^@\s]+\.[^@\s]+$').hasMatch(v.trim())
+                  ? 'A valid email is required for the invitation'
+                  : null,
+            ),
             const SizedBox(height: 18),
-            Text('Lease Contract Terms', style: GoogleFonts.dmSans(fontWeight: FontWeight.w700, fontSize: 14, color: AppTheme.navy)),
-            const SizedBox(height: 10),
-            Row(
-              children: [
-                Expanded(
-                  flex: 4,
-                  child: DropdownButtonFormField<int?>(
-                    initialValue: _selectedLeaseUnitId,
-                    decoration: const InputDecoration(labelText: 'Select Assigned Unit'),
-                    items: _units.map((u) {
-                      return DropdownMenuItem<int?>(
-                        value: u['id'],
-                        child: Text('Unit ${u['unit_number']} (${u['status'] ?? 'VACANT'})'),
-                      );
-                    }).toList(),
-                    onChanged: (val) => setState(() => _selectedLeaseUnitId = val),
-                  ),
-                ),
-                const SizedBox(width: 12),
-                Expanded(
-                  flex: 3,
-                  child: TextFormField(
-                    controller: _leaseRentController,
-                    keyboardType: TextInputType.number,
-                    decoration: const InputDecoration(labelText: 'Rent (KSh/Mo)'),
-                    validator: (v) => v == null || v.trim().isEmpty ? 'Rent required' : null,
-                  ),
-                ),
-                const SizedBox(width: 12),
-                Expanded(
-                  flex: 3,
-                  child: TextFormField(
-                    controller: _leaseDepositController,
-                    keyboardType: TextInputType.number,
-                    decoration: const InputDecoration(labelText: 'Deposit (KSh)'),
-                  ),
-                ),
-              ],
+            Text(
+              'Lease details can be added from Lease Management after the tenant accepts the invitation.',
+              style:
+                  GoogleFonts.dmSans(fontSize: 12, color: AppTheme.mutedText),
             ),
             const SizedBox(height: 20),
             Row(
@@ -1241,9 +1362,17 @@ class _WorkspaceOnboardingScreenState extends State<WorkspaceOnboardingScreen> {
                   child: const Text('Back to Step 3'),
                 ),
                 ElevatedButton.icon(
-                  onPressed: _isSavingLease ? null : _handleSaveTenantAndLease,
-                  icon: _isSavingLease ? const SizedBox(width: 16, height: 16, child: CircularProgressIndicator(strokeWidth: 2, color: Colors.white)) : const Icon(Icons.check, size: 16),
-                  label: Text(_isSavingLease ? 'Activating Lease...' : 'Activate Lease & Proceed'),
+                  onPressed: _isInvitingTenant ? null : _handleInviteTenant,
+                  icon: _isInvitingTenant
+                      ? const SizedBox(
+                          width: 16,
+                          height: 16,
+                          child: CircularProgressIndicator(
+                              strokeWidth: 2, color: Colors.white))
+                      : const Icon(Icons.check, size: 16),
+                  label: Text(_isInvitingTenant
+                      ? 'Sending Invitation...'
+                      : 'Invite Tenant & Continue'),
                   style: AppTheme.actionButtonStyle,
                 ),
               ],
@@ -1261,7 +1390,8 @@ class _WorkspaceOnboardingScreenState extends State<WorkspaceOnboardingScreen> {
     return _buildStepWrapper(
       stepNumber: 5,
       title: 'Staff & Caretaker Delegation',
-      subtitle: 'Invite field caretakers, letting agents, and accountants with role-based access.',
+      subtitle:
+          'Invite field caretakers, letting agents, and accountants with role-based access.',
       isDone: _step5Completed,
       child: Form(
         key: _step5FormKey,
@@ -1274,20 +1404,26 @@ class _WorkspaceOnboardingScreenState extends State<WorkspaceOnboardingScreen> {
                 decoration: BoxDecoration(
                   color: const Color(0xFFF0FDF4),
                   borderRadius: BorderRadius.circular(12),
-                  border: Border.all(color: AppTheme.teal.withValues(alpha: 0.3)),
+                  border:
+                      Border.all(color: AppTheme.teal.withValues(alpha: 0.3)),
                 ),
                 child: Row(
                   children: [
-                    const Icon(Icons.check_circle, color: AppTheme.teal, size: 28),
+                    const Icon(Icons.check_circle,
+                        color: AppTheme.teal, size: 28),
                     const SizedBox(width: 12),
                     Expanded(
                       child: Text(
                         '${_teamMembers.length} Staff members & caretakers invited to your PMS Pro workspace.',
-                        style: GoogleFonts.dmSans(fontWeight: FontWeight.w700, color: AppTheme.navy, fontSize: 13),
+                        style: GoogleFonts.dmSans(
+                            fontWeight: FontWeight.w700,
+                            color: AppTheme.navy,
+                            fontSize: 13),
                       ),
                     ),
                     ElevatedButton(
-                      onPressed: () => Navigator.of(context).pushReplacementNamed('/owner-dashboard'),
+                      onPressed: () => Navigator.of(context)
+                          .pushReplacementNamed('/owner-dashboard'),
                       style: AppTheme.actionButtonStyle,
                       child: const Text('Go to Dashboard 🚀'),
                     ),
@@ -1296,7 +1432,11 @@ class _WorkspaceOnboardingScreenState extends State<WorkspaceOnboardingScreen> {
               ),
               const SizedBox(height: 18),
             ],
-            Text('Invite Team Member', style: GoogleFonts.dmSans(fontWeight: FontWeight.w700, fontSize: 14, color: AppTheme.navy)),
+            Text('Invite Team Member',
+                style: GoogleFonts.dmSans(
+                    fontWeight: FontWeight.w700,
+                    fontSize: 14,
+                    color: AppTheme.navy)),
             const SizedBox(height: 10),
             Row(
               children: [
@@ -1304,8 +1444,12 @@ class _WorkspaceOnboardingScreenState extends State<WorkspaceOnboardingScreen> {
                   flex: 6,
                   child: TextFormField(
                     controller: _staffNameController,
-                    decoration: const InputDecoration(labelText: 'Full Name', hintText: 'e.g. Samuel Ochieng', prefixIcon: Icon(Icons.person)),
-                    validator: (v) => v == null || v.trim().isEmpty ? 'Name required' : null,
+                    decoration: const InputDecoration(
+                        labelText: 'Full Name',
+                        hintText: 'e.g. Samuel Ochieng',
+                        prefixIcon: Icon(Icons.person)),
+                    validator: (v) =>
+                        v == null || v.trim().isEmpty ? 'Name required' : null,
                   ),
                 ),
                 const SizedBox(width: 12),
@@ -1313,11 +1457,17 @@ class _WorkspaceOnboardingScreenState extends State<WorkspaceOnboardingScreen> {
                   flex: 4,
                   child: DropdownButtonFormField<String>(
                     initialValue: _staffRole,
-                    decoration: const InputDecoration(labelText: 'Assigned Role'),
+                    decoration:
+                        const InputDecoration(labelText: 'Assigned Role'),
                     items: const [
-                      DropdownMenuItem(value: 'CARETAKER', child: Text('Caretaker / Field Mgr')),
-                      DropdownMenuItem(value: 'AGENT', child: Text('Letting / Leasing Agent')),
-                      DropdownMenuItem(value: 'ADMIN', child: Text('Finance Accountant')),
+                      DropdownMenuItem(
+                          value: 'CARETAKER',
+                          child: Text('Caretaker / Field Mgr')),
+                      DropdownMenuItem(
+                          value: 'AGENT',
+                          child: Text('Letting / Leasing Agent')),
+                      DropdownMenuItem(
+                          value: 'VENDOR', child: Text('Finance / Vendor')),
                     ],
                     onChanged: (val) {
                       if (val != null) setState(() => _staffRole = val);
@@ -1333,8 +1483,12 @@ class _WorkspaceOnboardingScreenState extends State<WorkspaceOnboardingScreen> {
                   child: TextFormField(
                     controller: _staffPhoneController,
                     keyboardType: TextInputType.phone,
-                    decoration: const InputDecoration(labelText: 'Phone Number', hintText: '0712345678', prefixIcon: Icon(Icons.phone)),
-                    validator: (v) => v == null || v.trim().isEmpty ? 'Phone required' : null,
+                    decoration: const InputDecoration(
+                        labelText: 'Phone Number',
+                        hintText: '0712345678',
+                        prefixIcon: Icon(Icons.phone)),
+                    validator: (v) =>
+                        v == null || v.trim().isEmpty ? 'Phone required' : null,
                   ),
                 ),
                 const SizedBox(width: 12),
@@ -1342,7 +1496,15 @@ class _WorkspaceOnboardingScreenState extends State<WorkspaceOnboardingScreen> {
                   child: TextFormField(
                     controller: _staffEmailController,
                     keyboardType: TextInputType.emailAddress,
-                    decoration: const InputDecoration(labelText: 'Email Address (Optional)', hintText: 'staff@pmspro.co.ke', prefixIcon: Icon(Icons.email)),
+                    decoration: const InputDecoration(
+                        labelText: 'Email Address (required)',
+                        hintText: 'staff@example.com',
+                        prefixIcon: Icon(Icons.email)),
+                    validator: (v) => v == null ||
+                            !RegExp(r'^[^@\s]+@[^@\s]+\.[^@\s]+$')
+                                .hasMatch(v.trim())
+                        ? 'A valid email is required for the invitation'
+                        : null,
                   ),
                 ),
               ],
@@ -1357,8 +1519,16 @@ class _WorkspaceOnboardingScreenState extends State<WorkspaceOnboardingScreen> {
                 ),
                 ElevatedButton.icon(
                   onPressed: _isSavingStaff ? null : _handleSaveTeamMember,
-                  icon: _isSavingStaff ? const SizedBox(width: 16, height: 16, child: CircularProgressIndicator(strokeWidth: 2, color: Colors.white)) : const Icon(Icons.person_add, size: 16),
-                  label: Text(_isSavingStaff ? 'Inviting Member...' : 'Invite Member & Complete'),
+                  icon: _isSavingStaff
+                      ? const SizedBox(
+                          width: 16,
+                          height: 16,
+                          child: CircularProgressIndicator(
+                              strokeWidth: 2, color: Colors.white))
+                      : const Icon(Icons.person_add, size: 16),
+                  label: Text(_isSavingStaff
+                      ? 'Inviting Member...'
+                      : 'Invite Member & Complete'),
                   style: AppTheme.actionButtonStyle,
                 ),
               ],
@@ -1382,7 +1552,8 @@ class _WorkspaceOnboardingScreenState extends State<WorkspaceOnboardingScreen> {
       decoration: BoxDecoration(
         color: Colors.white,
         borderRadius: BorderRadius.circular(16),
-        border: Border.all(color: isDone ? AppTheme.teal : AppTheme.border, width: 1.2),
+        border: Border.all(
+            color: isDone ? AppTheme.teal : AppTheme.border, width: 1.2),
         boxShadow: [
           BoxShadow(
             color: Colors.black.withValues(alpha: 0.02),
@@ -1397,7 +1568,8 @@ class _WorkspaceOnboardingScreenState extends State<WorkspaceOnboardingScreen> {
           Row(
             children: [
               Container(
-                padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
+                padding:
+                    const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
                 decoration: BoxDecoration(
                   color: isDone ? AppTheme.teal : AppTheme.navy,
                   borderRadius: BorderRadius.circular(8),
@@ -1415,7 +1587,8 @@ class _WorkspaceOnboardingScreenState extends State<WorkspaceOnboardingScreen> {
               const SizedBox(width: 10),
               if (isDone)
                 Container(
-                  padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
+                  padding:
+                      const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
                   decoration: BoxDecoration(
                     color: const Color(0xFFDCFCE7),
                     borderRadius: BorderRadius.circular(6),
@@ -1426,7 +1599,10 @@ class _WorkspaceOnboardingScreenState extends State<WorkspaceOnboardingScreen> {
                       const SizedBox(width: 4),
                       Text(
                         'COMPLETED',
-                        style: GoogleFonts.dmSans(color: AppTheme.teal, fontSize: 10, fontWeight: FontWeight.w800),
+                        style: GoogleFonts.dmSans(
+                            color: AppTheme.teal,
+                            fontSize: 10,
+                            fontWeight: FontWeight.w800),
                       ),
                     ],
                   ),
@@ -1473,7 +1649,8 @@ class _WorkspaceOnboardingScreenState extends State<WorkspaceOnboardingScreen> {
               color: const Color(0xFF25D366).withValues(alpha: 0.15),
               borderRadius: BorderRadius.circular(10),
             ),
-            child: const Icon(Icons.headset_mic, color: Color(0xFF25D366), size: 24),
+            child: const Icon(Icons.headset_mic,
+                color: Color(0xFF25D366), size: 24),
           ),
           const SizedBox(width: 14),
           Expanded(
@@ -1482,11 +1659,15 @@ class _WorkspaceOnboardingScreenState extends State<WorkspaceOnboardingScreen> {
               children: [
                 Text(
                   'Need Assistance With Your PMS Pro Workspace?',
-                  style: GoogleFonts.dmSans(fontWeight: FontWeight.w700, color: AppTheme.navy, fontSize: 14),
+                  style: GoogleFonts.dmSans(
+                      fontWeight: FontWeight.w700,
+                      color: AppTheme.navy,
+                      fontSize: 14),
                 ),
                 Text(
                   'Our dedicated onboarding desk is available via WhatsApp or direct phone: 0702263303',
-                  style: GoogleFonts.dmSans(color: AppTheme.mutedText, fontSize: 12),
+                  style: GoogleFonts.dmSans(
+                      color: AppTheme.mutedText, fontSize: 12),
                 ),
               ],
             ),
@@ -1498,8 +1679,10 @@ class _WorkspaceOnboardingScreenState extends State<WorkspaceOnboardingScreen> {
             style: ElevatedButton.styleFrom(
               backgroundColor: const Color(0xFF25D366),
               foregroundColor: Colors.white,
-              shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(8)),
-              textStyle: GoogleFonts.dmSans(fontWeight: FontWeight.w700, fontSize: 12),
+              shape: RoundedRectangleBorder(
+                  borderRadius: BorderRadius.circular(8)),
+              textStyle:
+                  GoogleFonts.dmSans(fontWeight: FontWeight.w700, fontSize: 12),
             ),
           ),
         ],

@@ -17,6 +17,7 @@ class _OwnerDashboardScreenState extends State<OwnerDashboardScreen> {
   int _activeLeases = 0;
   int _maintenanceRequests = 0;
   List<dynamic> _properties = [];
+  String? _errorMessage;
 
   @override
   void initState() {
@@ -25,24 +26,45 @@ class _OwnerDashboardScreenState extends State<OwnerDashboardScreen> {
   }
 
   Future<void> _loadDashboardData() async {
-    setState(() => _isLoading = true);
+    setState(() {
+      _isLoading = true;
+      _errorMessage = null;
+    });
     try {
       final responses = await Future.wait([
-        ApiClient().dio.get('properties/'),
-        ApiClient().dio.get('leases/active/'),
-        ApiClient().dio.get('maintenance/requests/'),
+        ApiClient.get('properties/'),
+        ApiClient.get('leases/active/'),
+        ApiClient.get('maintenance/requests/'),
       ]);
+      final failedResponse = responses.where((response) => !response.success);
+      if (failedResponse.isNotEmpty) {
+        throw StateError(
+          failedResponse.first.message ?? 'Failed to load dashboard data.',
+        );
+      }
 
       setState(() {
-        _properties = responses[0].data['data'] ?? [];
+        _properties = _requireList(responses[0].data, 'properties');
         _propertyCount = _properties.length;
-        _activeLeases = (responses[1].data['data'] as List?)?.length ?? 0;
-        _maintenanceRequests = (responses[2].data['data'] as List?)?.length ?? 0;
+        _activeLeases = _requireList(responses[1].data, 'leases').length;
+        _maintenanceRequests =
+            _requireList(responses[2].data, 'maintenance requests').length;
         _isLoading = false;
       });
-    } catch (e) {
-      setState(() => _isLoading = false);
+    } catch (error) {
+      setState(() {
+        _isLoading = false;
+        _errorMessage = error.toString();
+      });
     }
+  }
+
+  List<dynamic> _requireList(dynamic value, String resource) {
+    if (value is List) return value;
+    if (value is Map && value['data'] is List) {
+      return value['data'] as List;
+    }
+    throw StateError('Unexpected $resource response format.');
   }
 
   @override
@@ -50,12 +72,14 @@ class _OwnerDashboardScreenState extends State<OwnerDashboardScreen> {
     if (_isLoading) {
       return const Scaffold(
         backgroundColor: Color(0xFFF1F5F9),
-        body: Center(child: CircularProgressIndicator(color: Color(0xFF194635))),
+        body:
+            Center(child: CircularProgressIndicator(color: Color(0xFF194635))),
       );
     }
 
     return Scaffold(
-      backgroundColor: const Color(0xFFF1F5F9), // Light grayish background matching image
+      backgroundColor:
+          const Color(0xFFF1F5F9), // Light grayish background matching image
       body: SafeArea(
         child: RefreshIndicator(
           onRefresh: _loadDashboardData,
@@ -67,6 +91,19 @@ class _OwnerDashboardScreenState extends State<OwnerDashboardScreen> {
                 physics: const AlwaysScrollableScrollPhysics(),
                 padding: EdgeInsets.all(compact ? 16 : 32),
                 children: [
+                  if (_errorMessage != null) ...[
+                    Card(
+                      color: Colors.red.shade50,
+                      child: Padding(
+                        padding: const EdgeInsets.all(12),
+                        child: Text(
+                          'Unable to load dashboard: $_errorMessage',
+                          style: TextStyle(color: Colors.red.shade900),
+                        ),
+                      ),
+                    ),
+                    const SizedBox(height: 16),
+                  ],
                   _buildHeader(),
                   const SizedBox(height: 24),
                   const _HeroBanner(),
@@ -81,7 +118,9 @@ class _OwnerDashboardScreenState extends State<OwnerDashboardScreen> {
                   if (compact)
                     Column(
                       children: [
-                        _OccupancyOverview(totalUnits: _propertyCount * 2, occupiedUnits: _activeLeases),
+                        _OccupancyOverview(
+                            totalUnits: _propertyCount * 2,
+                            occupiedUnits: _activeLeases),
                         const SizedBox(height: 24),
                         const _QuickActions(),
                       ],
@@ -90,7 +129,11 @@ class _OwnerDashboardScreenState extends State<OwnerDashboardScreen> {
                     Row(
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
-                        Expanded(flex: 7, child: _OccupancyOverview(totalUnits: _propertyCount * 2, occupiedUnits: _activeLeases)),
+                        Expanded(
+                            flex: 7,
+                            child: _OccupancyOverview(
+                                totalUnits: _propertyCount * 2,
+                                occupiedUnits: _activeLeases)),
                         const SizedBox(width: 24),
                         const Expanded(flex: 5, child: _QuickActions()),
                       ],
@@ -137,7 +180,8 @@ class _OwnerDashboardScreenState extends State<OwnerDashboardScreen> {
           style: OutlinedButton.styleFrom(
             foregroundColor: const Color(0xFF475569),
             side: const BorderSide(color: Color(0xFFCBD5E1)),
-            shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(8)),
+            shape:
+                RoundedRectangleBorder(borderRadius: BorderRadius.circular(8)),
             padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
           ),
         ),
@@ -224,14 +268,28 @@ class _StatsGrid extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final stats = [
-      _StatItem('Properties', '$propertyCount', 'Active managed properties', Icons.business_rounded),
-      _StatItem('Total Units', '${propertyCount * 2 > 0 ? propertyCount * 2 : 8}', 'Available rental units', Icons.grid_view_rounded),
-      _StatItem('Active Tenants', '$activeLeases', 'Currently active profiles', Icons.person_outline_rounded),
-      _StatItem('Potential Rent', _money(172000), 'Monthly rent from active units', Icons.payments_outlined),
-      _StatItem('Collected This Month', _money(0), 'Rent payments received this month', Icons.check_circle_outline_rounded),
-      _StatItem('Outstanding Rent', _money(1235000), 'Remaining balances across schedules', Icons.error_outline_rounded),
-      _StatItem('Overdue Accounts', '10', 'Rent schedules requiring follow-up', Icons.hourglass_bottom_rounded),
-      _StatItem('Open Maintenance', '$maintenanceRequests', 'Unresolved maintenance requests', Icons.build_outlined),
+      _StatItem('Properties', '$propertyCount', 'Active managed properties',
+          Icons.business_rounded),
+      _StatItem(
+          'Total Units',
+          '${propertyCount * 2 > 0 ? propertyCount * 2 : 8}',
+          'Available rental units',
+          Icons.grid_view_rounded),
+      _StatItem('Active Tenants', '$activeLeases', 'Currently active profiles',
+          Icons.person_outline_rounded),
+      _StatItem('Potential Rent', _money(172000),
+          'Monthly rent from active units', Icons.payments_outlined),
+      _StatItem(
+          'Collected This Month',
+          _money(0),
+          'Rent payments received this month',
+          Icons.check_circle_outline_rounded),
+      _StatItem('Outstanding Rent', _money(1235000),
+          'Remaining balances across schedules', Icons.error_outline_rounded),
+      _StatItem('Overdue Accounts', '10', 'Rent schedules requiring follow-up',
+          Icons.hourglass_bottom_rounded),
+      _StatItem('Open Maintenance', '$maintenanceRequests',
+          'Unresolved maintenance requests', Icons.build_outlined),
     ];
 
     return GridView.builder(
@@ -281,7 +339,8 @@ class _StatsGrid extends StatelessWidget {
                       color: const Color(0xFFF1F5F9),
                       borderRadius: BorderRadius.circular(6),
                     ),
-                    child: Icon(stat.icon, size: 14, color: const Color(0xFF475569)),
+                    child: Icon(stat.icon,
+                        size: 14, color: const Color(0xFF475569)),
                   ),
                 ],
               ),
@@ -320,7 +379,8 @@ class _OccupancyOverview extends StatelessWidget {
   final int totalUnits;
   final int occupiedUnits;
 
-  const _OccupancyOverview({required this.totalUnits, required this.occupiedUnits});
+  const _OccupancyOverview(
+      {required this.totalUnits, required this.occupiedUnits});
 
   @override
   Widget build(BuildContext context) {
@@ -405,9 +465,11 @@ class _OccupancyOverview extends StatelessWidget {
               Expanded(
                 child: Column(
                   children: [
-                    _buildLegend('Occupied units', occupied, const Color(0xFF194635)),
+                    _buildLegend(
+                        'Occupied units', occupied, const Color(0xFF194635)),
                     const SizedBox(height: 16),
-                    _buildLegend('Vacant units', vacant, const Color(0xFFF1F5F9)),
+                    _buildLegend(
+                        'Vacant units', vacant, const Color(0xFFF1F5F9)),
                   ],
                 ),
               )
@@ -483,15 +545,19 @@ class _QuickActions extends StatelessWidget {
           const SizedBox(height: 24),
           _buildActionItem(context, 'Add Property', AppRouter.addPropertyRoute),
           _buildActionItem(context, 'Add Unit', AppRouter.manageUnitsRoute),
-          _buildActionItem(context, 'Add Tenant', AppRouter.leaseFormRoute), // Usually lease implies tenant
+          _buildActionItem(context, 'Add Tenant',
+              AppRouter.leaseFormRoute), // Usually lease implies tenant
           _buildActionItem(context, 'Create Lease', AppRouter.leaseFormRoute),
-          _buildActionItem(context, 'Add Maintenance Request', AppRouter.maintenanceFormRoute, isLast: true),
+          _buildActionItem(context, 'Add Maintenance Request',
+              AppRouter.maintenanceFormRoute,
+              isLast: true),
         ],
       ),
     );
   }
 
-  Widget _buildActionItem(BuildContext context, String title, String route, {bool isLast = false}) {
+  Widget _buildActionItem(BuildContext context, String title, String route,
+      {bool isLast = false}) {
     return Container(
       decoration: BoxDecoration(
         border: isLast

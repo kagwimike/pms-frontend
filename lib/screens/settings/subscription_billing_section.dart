@@ -1,3 +1,4 @@
+import 'dart:convert';
 import 'package:flutter/material.dart';
 import 'package:google_fonts/google_fonts.dart';
 import '../../theme/app_theme.dart';
@@ -458,7 +459,22 @@ class _SubscriptionBillingSectionState extends State<SubscriptionBillingSection>
             final displayPrice = _isAnnual ? 'KES ${annualPrice.toString().replaceAllMapped(RegExp(r'(\d{1,3})(?=(\d{3})+(?!\d))'), (m) => '${m[1]},')}' : 'KES ${monthlyPrice.toString().replaceAllMapped(RegExp(r'(\d{1,3})(?=(\d{3})+(?!\d))'), (m) => '${m[1]},')}';
             final displayPeriod = _isAnnual ? '/ year' : '/ month';
 
-            final featuresList = planMap['features'] as List<dynamic>? ?? [];
+            final rawFeatures = planMap['features'];
+            List<dynamic> featuresList = [];
+            if (rawFeatures is List) {
+              featuresList = rawFeatures;
+            } else if (rawFeatures is String && rawFeatures.trim().isNotEmpty) {
+              try {
+                final decoded = jsonDecode(rawFeatures);
+                if (decoded is List) {
+                  featuresList = decoded;
+                } else if (decoded != null) {
+                  featuresList = [decoded.toString()];
+                }
+              } catch (_) {
+                featuresList = [rawFeatures];
+              }
+            }
 
             return Container(
               width: cardWidth,

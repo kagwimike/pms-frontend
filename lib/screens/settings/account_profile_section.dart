@@ -195,7 +195,7 @@ class _AccountProfileSectionState extends State<AccountProfileSection> {
                 const SizedBox(width: 16),
                 Expanded(
                   child: DropdownButtonFormField<String>(
-                    value: ['MALE', 'FEMALE', 'OTHER', 'PREFER_NOT_TO_SAY'].contains(_gender) ? _gender : 'PREFER_NOT_TO_SAY',
+                    initialValue: ['MALE', 'FEMALE', 'OTHER', 'PREFER_NOT_TO_SAY'].contains(_gender) ? _gender : 'PREFER_NOT_TO_SAY',
                     decoration: const InputDecoration(labelText: 'Gender', border: OutlineInputBorder()),
                     items: const [
                       DropdownMenuItem(value: 'MALE', child: Text('Male')),

@@ -3,6 +3,7 @@ import 'theme/app_theme.dart';
 import 'widgets/landing_page.dart';
 import 'screens/login_screen.dart';
 import 'screens/register_screen.dart';
+import 'screens/accept_invitation_screen.dart';
 import 'screens/owner_dashboard.dart';
 import 'screens/tenant_dashboard.dart';
 import 'screens/communication/communication_inbox_screen.dart';
@@ -53,6 +54,18 @@ class PmsProApp extends StatelessWidget {
               '/vendor-dashboard': (_) => const VendorDashboardScreen(),
               '/communication-inbox': (_) => const CommunicationInboxScreen(),
               '/workspace-onboarding': (_) => const WorkspaceOnboardingScreen(),
+            },
+            onGenerateRoute: (settings) {
+              final uri = Uri.tryParse(settings.name ?? '');
+              if (uri?.path == '/accept-invitation') {
+                return MaterialPageRoute<void>(
+                  settings: settings,
+                  builder: (_) => AcceptInvitationScreen(
+                    token: uri!.queryParameters['token'] ?? '',
+                  ),
+                );
+              }
+              return null;
             },
           );
         },

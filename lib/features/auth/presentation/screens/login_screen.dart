@@ -4,7 +4,6 @@ import '../../../../core/auth/auth_storage.dart';
 import '../../../../core/widgets/app_button.dart';
 import '../../../../core/widgets/app_text_field.dart';
 import '../../../../app/router/app_router.dart';
-import 'package:dio/dio.dart';
 
 class LoginScreen extends StatefulWidget {
   const LoginScreen({super.key});
@@ -29,34 +28,54 @@ class _LoginScreenState extends State<LoginScreen> {
     });
 
     try {
-      final response = await ApiClient().dio.post('auth/login', data: {
-        'email': _emailController.text,
-        'password': _passwordController.text,
-      });
+      final response = await ApiClient.post(
+        'auth/login',
+        {
+          'email': _emailController.text,
+          'password': _passwordController.text,
+        },
+        withAuth: false,
+      );
+      if (!response.success || response.data is! Map) {
+        setState(() {
+          _errorMessage = response.message ?? 'Login failed. Please try again.';
+        });
+        return;
+      }
 
-      final responseData = response.data['data'];
-      final accessToken = responseData['access'];
-      final refreshToken = responseData['refresh'];
-      final role = responseData['user']['role']; 
+      final responseData = Map<String, dynamic>.from(response.data as Map);
+      final user = responseData['user'];
+      final accessToken = responseData['access']?.toString();
+      final refreshToken = responseData['refresh']?.toString();
+      final role = user is Map ? user['role']?.toString() : null;
+      if (accessToken == null ||
+          refreshToken == null ||
+          role == null ||
+          accessToken.isEmpty ||
+          refreshToken.isEmpty) {
+        setState(() {
+          _errorMessage = 'The server returned incomplete login details.';
+        });
+        return;
+      }
 
       await AuthStorage.saveTokens(accessToken, refreshToken, role);
 
       if (!mounted) return;
 
-      if (role == 'owner') {
-        Navigator.of(context).pushReplacementNamed(AppRouter.ownerDashboardRoute);
-      } else if (role == 'tenant') {
-        Navigator.of(context).pushReplacementNamed(AppRouter.tenantDashboardRoute);
+      if (role.toUpperCase() == 'OWNER' || role.toUpperCase() == 'ADMIN') {
+        Navigator.of(context)
+            .pushReplacementNamed(AppRouter.ownerDashboardRoute);
+      } else if (role.toUpperCase() == 'TENANT') {
+        Navigator.of(context)
+            .pushReplacementNamed(AppRouter.tenantDashboardRoute);
       } else {
-        Navigator.of(context).pushReplacementNamed(AppRouter.ownerDashboardRoute); // Fallback
+        Navigator.of(context)
+            .pushReplacementNamed(AppRouter.ownerDashboardRoute); // Fallback
       }
-    } on DioException catch (e) {
-      setState(() {
-        _errorMessage = e.response?.data?['message'] ?? 'Login failed. Please try again.';
-      });
     } catch (e) {
       setState(() {
-        _errorMessage = 'An unexpected error occurred.';
+        _errorMessage = 'Login failed: $e';
       });
     } finally {
       if (mounted) setState(() => _isLoading = false);
@@ -78,20 +97,23 @@ class _LoginScreenState extends State<LoginScreen> {
                 Container(
                   padding: const EdgeInsets.all(8),
                   color: Colors.red.shade100,
-                  child: Text(_errorMessage!, style: const TextStyle(color: Colors.red)),
+                  child: Text(_errorMessage!,
+                      style: const TextStyle(color: Colors.red)),
                 ),
               const SizedBox(height: 16),
               AppTextField(
                 label: 'Email',
                 controller: _emailController,
-                validator: (val) => val == null || val.isEmpty ? 'Required field' : null,
+                validator: (val) =>
+                    val == null || val.isEmpty ? 'Required field' : null,
               ),
               const SizedBox(height: 16),
               AppTextField(
                 label: 'Password',
                 controller: _passwordController,
                 obscureText: true,
-                validator: (val) => val == null || val.isEmpty ? 'Required field' : null,
+                validator: (val) =>
+                    val == null || val.isEmpty ? 'Required field' : null,
               ),
               const SizedBox(height: 24),
               AppButton(
@@ -100,7 +122,8 @@ class _LoginScreenState extends State<LoginScreen> {
                 isLoading: _isLoading,
               ),
               TextButton(
-                onPressed: () => Navigator.of(context).pushNamed(AppRouter.registerRoute),
+                onPressed: () =>
+                    Navigator.of(context).pushNamed(AppRouter.registerRoute),
                 child: const Text('Don\'t have an account? Register'),
               ),
             ],

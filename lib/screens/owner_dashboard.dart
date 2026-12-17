@@ -11,7 +11,7 @@ import 'properties_screen.dart';
 import 'units_screen.dart';
 import 'leases_screen.dart';
 import 'invoices_screen.dart';
-import 'tenants_screen.dart';
+import '../features/tenants/screens/tenants_screen.dart';
 import 'maintenance_screen.dart';
 import 'vendors_screen.dart';
 import 'notifications_screen.dart';
@@ -83,7 +83,8 @@ class _OwnerDashboardState extends State<OwnerDashboard> {
       double outstanding = 0;
       for (final inv in invoices) {
         final amount = double.tryParse(inv['amount']?.toString() ?? '0') ?? 0;
-        final paid = double.tryParse(inv['amount_paid']?.toString() ?? '0') ?? 0;
+        final paid =
+            double.tryParse(inv['amount_paid']?.toString() ?? '0') ?? 0;
         if (inv['status'] == 'PAID') {
           collected += amount;
         } else {
@@ -91,7 +92,10 @@ class _OwnerDashboardState extends State<OwnerDashboard> {
         }
       }
 
-      final openMaint = maints.where((m) => m['status'] == 'PENDING' || m['status'] == 'IN_PROGRESS').length;
+      final openMaint = maints
+          .where(
+              (m) => m['status'] == 'PENDING' || m['status'] == 'IN_PROGRESS')
+          .length;
       final tenants = users.where((u) => u['role'] == 'TENANT').length;
       final occupied = units.where((u) => u['status'] == 'OCCUPIED').length;
       final vacant = units.where((u) => u['status'] == 'VACANT').length;
@@ -102,7 +106,9 @@ class _OwnerDashboardState extends State<OwnerDashboard> {
           _unitCount = units.length;
           _tenantCount = tenants;
           _maintenanceCount = openMaint;
-          _invoiceCount = invoices.where((i) => i['status'] == 'UNPAID' || i['status'] == 'PARTIAL').length;
+          _invoiceCount = invoices
+              .where((i) => i['status'] == 'UNPAID' || i['status'] == 'PARTIAL')
+              .length;
           _occupiedUnits = occupied;
           _vacantUnits = vacant;
           _potentialRent = potRent;
@@ -117,21 +123,45 @@ class _OwnerDashboardState extends State<OwnerDashboard> {
   }
 
   static const _navItems = [
-    SidebarItem(icon: Icons.dashboard_outlined, label: 'Dashboard', key: 'dashboard'),
-    SidebarItem(icon: Icons.home_work_outlined, label: 'Properties', key: 'properties'),
-    SidebarItem(icon: Icons.door_sliding_outlined, label: 'Units', key: 'units'),
+    SidebarItem(
+        icon: Icons.dashboard_outlined, label: 'Dashboard', key: 'dashboard'),
+    SidebarItem(
+        icon: Icons.home_work_outlined, label: 'Properties', key: 'properties'),
+    SidebarItem(
+        icon: Icons.door_sliding_outlined, label: 'Units', key: 'units'),
     SidebarItem(icon: Icons.people_outline, label: 'Tenants', key: 'tenants'),
-    SidebarItem(icon: Icons.description_outlined, label: 'Leases', key: 'leases'),
-    SidebarItem(icon: Icons.receipt_long_outlined, label: 'Rent Collection', key: 'invoices'),
-    SidebarItem(icon: Icons.account_balance_wallet_outlined, label: 'Deposits & Charges', key: 'payments'),
-    SidebarItem(icon: Icons.account_balance_outlined, label: 'Bank Reconciliation', key: 'bank_reconciliation'),
-    SidebarItem(icon: Icons.menu_book_outlined, label: 'Accounting & Ledger', key: 'accounting'),
-    SidebarItem(icon: Icons.build_outlined, label: 'Maintenance', key: 'maintenance'),
-    SidebarItem(icon: Icons.engineering_outlined, label: 'Vendors', key: 'vendors'),
-    SidebarItem(icon: Icons.checklist_outlined, label: 'Inspections', key: 'inspections'),
-    SidebarItem(icon: Icons.folder_outlined, label: 'Documents', key: 'documents'),
-    SidebarItem(icon: Icons.chat_bubble_outline, label: 'Messages', key: 'messages'),
-    SidebarItem(icon: Icons.campaign_outlined, label: 'Broadcasts', key: 'broadcasts'),
+    SidebarItem(
+        icon: Icons.description_outlined, label: 'Leases', key: 'leases'),
+    SidebarItem(
+        icon: Icons.receipt_long_outlined,
+        label: 'Rent Collection',
+        key: 'invoices'),
+    SidebarItem(
+        icon: Icons.account_balance_wallet_outlined,
+        label: 'Deposits & Charges',
+        key: 'payments'),
+    SidebarItem(
+        icon: Icons.account_balance_outlined,
+        label: 'Bank Reconciliation',
+        key: 'bank_reconciliation'),
+    SidebarItem(
+        icon: Icons.menu_book_outlined,
+        label: 'Accounting & Ledger',
+        key: 'accounting'),
+    SidebarItem(
+        icon: Icons.build_outlined, label: 'Maintenance', key: 'maintenance'),
+    SidebarItem(
+        icon: Icons.engineering_outlined, label: 'Vendors', key: 'vendors'),
+    SidebarItem(
+        icon: Icons.checklist_outlined,
+        label: 'Inspections',
+        key: 'inspections'),
+    SidebarItem(
+        icon: Icons.folder_outlined, label: 'Documents', key: 'documents'),
+    SidebarItem(
+        icon: Icons.chat_bubble_outline, label: 'Messages', key: 'messages'),
+    SidebarItem(
+        icon: Icons.campaign_outlined, label: 'Broadcasts', key: 'broadcasts'),
   ];
 
   @override
@@ -140,7 +170,8 @@ class _OwnerDashboardState extends State<OwnerDashboard> {
       backgroundColor: AppTheme.bgGreyGreen,
       body: LayoutBuilder(
         builder: (context, constraints) {
-          final isMobile = constraints.maxWidth < AppBreakpoints.sidebarCollapse;
+          final isMobile =
+              constraints.maxWidth < AppBreakpoints.sidebarCollapse;
 
           if (isMobile) {
             return Scaffold(
@@ -194,7 +225,8 @@ class _OwnerDashboardState extends State<OwnerDashboard> {
   Widget _buildTopBar({required bool isMobile}) {
     return TopNavBar(
       isCompact: isMobile,
-      onNotificationTapped: () => setState(() => _selectedNav = 'notifications'),
+      onNotificationTapped: () =>
+          setState(() => _selectedNav = 'notifications'),
       onSettingsTapped: () => setState(() => _selectedNav = 'settings'),
     );
   }
@@ -249,10 +281,13 @@ class _OwnerDashboardState extends State<OwnerDashboard> {
   Widget _buildDashboardHome() {
     final username = _auth.user?.username ?? 'Owner';
     final hour = DateTime.now().hour;
-    final greeting = hour < 12 ? 'Good morning' : (hour < 17 ? 'Good afternoon' : 'Good evening');
+    final greeting = hour < 12
+        ? 'Good morning'
+        : (hour < 17 ? 'Good afternoon' : 'Good evening');
 
     if (_statsLoading) {
-      return const Center(child: CircularProgressIndicator(color: AppTheme.teal));
+      return const Center(
+          child: CircularProgressIndicator(color: AppTheme.teal));
     }
 
     return SingleChildScrollView(
@@ -315,10 +350,21 @@ class _OwnerDashboardState extends State<OwnerDashboard> {
               ];
 
               if (constraints.maxWidth < 600) {
-                return Wrap(spacing: 16, runSpacing: 16, children: cards.map((c) => SizedBox(width: constraints.maxWidth, child: c)).toList());
+                return Wrap(
+                    spacing: 16,
+                    runSpacing: 16,
+                    children: cards
+                        .map((c) =>
+                            SizedBox(width: constraints.maxWidth, child: c))
+                        .toList());
               }
               return Row(
-                children: cards.map((c) => Expanded(child: Padding(padding: const EdgeInsets.only(right: 16), child: c))).toList(),
+                children: cards
+                    .map((c) => Expanded(
+                        child: Padding(
+                            padding: const EdgeInsets.only(right: 16),
+                            child: c)))
+                    .toList(),
               );
             },
           ).animate().fadeIn(duration: 500.ms).slideY(begin: 0.05),
@@ -363,13 +409,27 @@ class _OwnerDashboardState extends State<OwnerDashboard> {
               ];
 
               if (constraints.maxWidth < 600) {
-                return Wrap(spacing: 16, runSpacing: 16, children: cards.map((c) => SizedBox(width: constraints.maxWidth, child: c)).toList());
+                return Wrap(
+                    spacing: 16,
+                    runSpacing: 16,
+                    children: cards
+                        .map((c) =>
+                            SizedBox(width: constraints.maxWidth, child: c))
+                        .toList());
               }
               return Row(
-                children: cards.map((c) => Expanded(child: Padding(padding: const EdgeInsets.only(right: 16), child: c))).toList(),
+                children: cards
+                    .map((c) => Expanded(
+                        child: Padding(
+                            padding: const EdgeInsets.only(right: 16),
+                            child: c)))
+                    .toList(),
               );
             },
-          ).animate().fadeIn(duration: 500.ms, delay: 100.ms).slideY(begin: 0.05),
+          )
+              .animate()
+              .fadeIn(duration: 500.ms, delay: 100.ms)
+              .slideY(begin: 0.05),
           const SizedBox(height: 28),
 
           // ── Row 3: Occupancy + Quick Actions ──
@@ -393,7 +453,10 @@ class _OwnerDashboardState extends State<OwnerDashboard> {
                 ],
               );
             },
-          ).animate().fadeIn(duration: 500.ms, delay: 200.ms).slideY(begin: 0.05),
+          )
+              .animate()
+              .fadeIn(duration: 500.ms, delay: 200.ms)
+              .slideY(begin: 0.05),
         ],
       ),
     );
@@ -416,7 +479,10 @@ class _OwnerDashboardState extends State<OwnerDashboard> {
         children: [
           Text(
             'Occupancy Overview',
-            style: GoogleFonts.bricolageGrotesque(fontSize: 18, fontWeight: FontWeight.w700, color: AppTheme.navy),
+            style: GoogleFonts.bricolageGrotesque(
+                fontSize: 18,
+                fontWeight: FontWeight.w700,
+                color: AppTheme.navy),
           ),
           const SizedBox(height: 4),
           Text(
@@ -441,8 +507,10 @@ class _OwnerDashboardState extends State<OwnerDashboard> {
                         child: CircularProgressIndicator(
                           value: occupancyRate,
                           strokeWidth: 20,
-                          backgroundColor: AppTheme.border.withValues(alpha: 0.3),
-                          valueColor: const AlwaysStoppedAnimation<Color>(AppTheme.navy),
+                          backgroundColor:
+                              AppTheme.border.withValues(alpha: 0.3),
+                          valueColor: const AlwaysStoppedAnimation<Color>(
+                              AppTheme.navy),
                           strokeCap: StrokeCap.round,
                         ),
                       ),
@@ -457,20 +525,25 @@ class _OwnerDashboardState extends State<OwnerDashboard> {
                     ],
                   ),
                 ),
-                if (!isVerySmall) const SizedBox(width: 32) else const SizedBox(height: 24),
+                if (!isVerySmall)
+                  const SizedBox(width: 32)
+                else
+                  const SizedBox(height: 24),
                 Expanded(
                   flex: isVerySmall ? 0 : 1,
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
-                      _buildLegendItem(AppTheme.navy, 'Occupied units', '$_occupiedUnits'),
+                      _buildLegendItem(
+                          AppTheme.navy, 'Occupied units', '$_occupiedUnits'),
                       const SizedBox(height: 16),
-                      _buildLegendItem(AppTheme.border, 'Vacant units', '$_vacantUnits'),
+                      _buildLegendItem(
+                          AppTheme.border, 'Vacant units', '$_vacantUnits'),
                     ],
                   ),
                 ),
               ];
-              
+
               if (isVerySmall) {
                 return Column(
                   crossAxisAlignment: CrossAxisAlignment.center,
@@ -493,7 +566,8 @@ class _OwnerDashboardState extends State<OwnerDashboard> {
         Container(
           width: 12,
           height: 12,
-          decoration: BoxDecoration(color: color, borderRadius: BorderRadius.circular(4)),
+          decoration: BoxDecoration(
+              color: color, borderRadius: BorderRadius.circular(4)),
         ),
         const SizedBox(width: 10),
         Expanded(
@@ -504,7 +578,8 @@ class _OwnerDashboardState extends State<OwnerDashboard> {
         ),
         Text(
           value,
-          style: GoogleFonts.dmSans(fontSize: 14, fontWeight: FontWeight.w700, color: AppTheme.navy),
+          style: GoogleFonts.dmSans(
+              fontSize: 14, fontWeight: FontWeight.w700, color: AppTheme.navy),
         ),
       ],
     );
@@ -523,7 +598,10 @@ class _OwnerDashboardState extends State<OwnerDashboard> {
         children: [
           Text(
             'Quick Actions',
-            style: GoogleFonts.bricolageGrotesque(fontSize: 18, fontWeight: FontWeight.w700, color: AppTheme.navy),
+            style: GoogleFonts.bricolageGrotesque(
+                fontSize: 18,
+                fontWeight: FontWeight.w700,
+                color: AppTheme.navy),
           ),
           const SizedBox(height: 4),
           Text(
@@ -531,11 +609,16 @@ class _OwnerDashboardState extends State<OwnerDashboard> {
             style: GoogleFonts.dmSans(fontSize: 12, color: AppTheme.mutedText),
           ),
           const SizedBox(height: 20),
-          _buildActionRow(Icons.add_home_outlined, 'Add Property', () => setState(() => _selectedNav = 'properties')),
-          _buildActionRow(Icons.door_sliding_outlined, 'Add Unit', () => setState(() => _selectedNav = 'units')),
-          _buildActionRow(Icons.person_add_outlined, 'Add Tenant', () => setState(() => _selectedNav = 'tenants')),
-          _buildActionRow(Icons.description_outlined, 'Create Lease', () => setState(() => _selectedNav = 'leases')),
-          _buildActionRow(Icons.build_outlined, 'Add Maintenance Request', () => setState(() => _selectedNav = 'maintenance')),
+          _buildActionRow(Icons.add_home_outlined, 'Add Property',
+              () => setState(() => _selectedNav = 'properties')),
+          _buildActionRow(Icons.door_sliding_outlined, 'Add Unit',
+              () => setState(() => _selectedNav = 'units')),
+          _buildActionRow(Icons.person_add_outlined, 'Add Tenant',
+              () => setState(() => _selectedNav = 'tenants')),
+          _buildActionRow(Icons.description_outlined, 'Create Lease',
+              () => setState(() => _selectedNav = 'leases')),
+          _buildActionRow(Icons.build_outlined, 'Add Maintenance Request',
+              () => setState(() => _selectedNav = 'maintenance')),
         ],
       ),
     );
@@ -551,10 +634,14 @@ class _OwnerDashboardState extends State<OwnerDashboard> {
           children: [
             Text(
               label,
-              style: GoogleFonts.dmSans(fontSize: 14, fontWeight: FontWeight.w500, color: AppTheme.navy),
+              style: GoogleFonts.dmSans(
+                  fontSize: 14,
+                  fontWeight: FontWeight.w500,
+                  color: AppTheme.navy),
             ),
             const Spacer(),
-            const Icon(Icons.arrow_forward_ios, size: 14, color: AppTheme.mutedText),
+            const Icon(Icons.arrow_forward_ios,
+                size: 14, color: AppTheme.mutedText),
           ],
         ),
       ),
@@ -597,7 +684,10 @@ class _StatCard extends StatelessWidget {
               Expanded(
                 child: Text(
                   label,
-                  style: GoogleFonts.dmSans(fontSize: 13, color: AppTheme.mutedText, fontWeight: FontWeight.w500),
+                  style: GoogleFonts.dmSans(
+                      fontSize: 13,
+                      color: AppTheme.mutedText,
+                      fontWeight: FontWeight.w500),
                   overflow: TextOverflow.ellipsis,
                 ),
               ),
@@ -623,7 +713,8 @@ class _StatCard extends StatelessWidget {
           const SizedBox(height: 6),
           Text(
             sublabel,
-            style: GoogleFonts.dmSans(fontSize: 11, color: AppTheme.mutedText.withValues(alpha: 0.7)),
+            style: GoogleFonts.dmSans(
+                fontSize: 11, color: AppTheme.mutedText.withValues(alpha: 0.7)),
           ),
         ],
       ),

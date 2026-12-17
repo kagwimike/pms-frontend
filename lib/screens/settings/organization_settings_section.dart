@@ -228,7 +228,7 @@ class _OrganizationSettingsSectionState extends State<OrganizationSettingsSectio
                 const SizedBox(width: 16),
                 Expanded(
                   child: DropdownButtonFormField<String>(
-                    value: _currency,
+                    initialValue: _currency,
                     decoration: const InputDecoration(labelText: 'Default Currency', border: OutlineInputBorder()),
                     items: const [
                       DropdownMenuItem(value: 'KES', child: Text('KES (Kenyan Shilling)')),

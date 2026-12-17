@@ -7,6 +7,7 @@ import '../models/communication/chat_message.dart';
 import '../config.dart';
 import 'auth_service.dart';
 import 'sound_service.dart';
+import '../core/api/api_transport.dart';
 
 class CommunicationService {
   final AuthService _authService = AuthService();
@@ -139,7 +140,7 @@ class CommunicationService {
       if (role != null && role.isNotEmpty) queryParams['role'] = role;
 
       final uri = Uri.parse('${AppConfig.apiBaseUrl}/communication/contacts').replace(queryParameters: queryParams.isEmpty ? null : queryParams);
-      final response = await http.get(uri, headers: _headers);
+      final response = await ApiTransport().get(uri, headers: _headers);
       if (response.statusCode == 200) {
         final data = json.decode(response.body);
         List<dynamic> records = [];
@@ -160,7 +161,7 @@ class CommunicationService {
   /// REST API: Get all sessions
   Future<List<ChatSession>> getSessions() async {
     try {
-      final response = await http.get(Uri.parse('${AppConfig.apiBaseUrl}/communication/sessions?limit=100'), headers: _headers);
+      final response = await ApiTransport().get(Uri.parse('${AppConfig.apiBaseUrl}/communication/sessions?limit=100'), headers: _headers);
       if (response.statusCode == 200) {
         final data = json.decode(response.body);
         List<dynamic> records = [];
@@ -180,7 +181,7 @@ class CommunicationService {
   /// REST API: Get messages for a session
   Future<List<ChatMessage>> getMessages(int sessionId) async {
     try {
-      final response = await http.get(Uri.parse('${AppConfig.apiBaseUrl}/communication/sessions/$sessionId/messages?limit=100'), headers: _headers);
+      final response = await ApiTransport().get(Uri.parse('${AppConfig.apiBaseUrl}/communication/sessions/$sessionId/messages?limit=100'), headers: _headers);
       if (response.statusCode == 200) {
         final data = json.decode(response.body);
         List<dynamic> records = [];
@@ -209,7 +210,7 @@ class CommunicationService {
     int? maintenanceId,
   }) async {
     try {
-      final response = await http.post(
+      final response = await ApiTransport().post(
         Uri.parse('${AppConfig.apiBaseUrl}/communication/sessions'),
         headers: _headers,
         body: json.encode({
@@ -267,7 +268,7 @@ class CommunicationService {
   /// REST API: React to message
   Future<void> sendHttpReaction(int messageId, String reaction) async {
     try {
-      await http.post(
+      await ApiTransport().post(
         Uri.parse('${AppConfig.apiBaseUrl}/communication/messages/$messageId/reaction'),
         headers: _headers,
         body: json.encode({'reaction': reaction}),

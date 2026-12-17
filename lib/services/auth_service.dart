@@ -1,10 +1,10 @@
 import 'dart:convert';
 import 'package:flutter/foundation.dart';
-import 'package:http/http.dart' as http;
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:google_sign_in/google_sign_in.dart';
 import '../config.dart';
 import '../widgets/google_auth/web_wrapper.dart' as gsi;
+import '../core/api/api_transport.dart';
 
 class UserModel {
   final int id;
@@ -133,13 +133,16 @@ class AuthService extends ChangeNotifier {
         body['tenant_id_passport'] = tenantIdPassport;
       }
 
-      final response = await http.post(
+      final response = await ApiTransport().post(
         Uri.parse('${AppConfig.apiBaseUrl}/auth/register'),
         headers: {'Content-Type': 'application/json'},
         body: jsonEncode(body),
       );
 
-      final data = jsonDecode(response.body);
+      final data = ApiTransport().decodeResponse(
+        response,
+        defaultError: 'Registration failed',
+      );
 
       if (response.statusCode == 201 || response.statusCode == 200) {
         _accessToken = data['data']['access'];
@@ -155,6 +158,11 @@ class AuthService extends ChangeNotifier {
         notifyListeners();
         return false;
       }
+    } on ApiException catch (error) {
+      _error = error.message;
+      _isLoading = false;
+      notifyListeners();
+      return false;
     } catch (e) {
       _error = 'Connection error. Please check that the server is running.';
       _isLoading = false;
@@ -174,13 +182,16 @@ class AuthService extends ChangeNotifier {
     notifyListeners();
 
     try {
-      final response = await http.post(
+      final response = await ApiTransport().post(
         Uri.parse('${AppConfig.apiBaseUrl}/auth/login'),
         headers: {'Content-Type': 'application/json'},
         body: jsonEncode({'email': email, 'password': password}),
       );
 
-      final data = jsonDecode(response.body);
+      final data = ApiTransport().decodeResponse(
+        response,
+        defaultError: 'Login failed',
+      );
 
       if (response.statusCode == 200) {
         _accessToken = data['data']['access'];
@@ -197,6 +208,11 @@ class AuthService extends ChangeNotifier {
         notifyListeners();
         return false;
       }
+    } on ApiException catch (error) {
+      _error = error.message;
+      _isLoading = false;
+      notifyListeners();
+      return false;
     } catch (e) {
       _error = 'Connection error. Please check that the server is running.';
       _isLoading = false;
@@ -253,7 +269,7 @@ class AuthService extends ChangeNotifier {
 
     try {
       final targetRole = role ?? _pendingRole;
-      final response = await http.post(
+      final response = await ApiTransport().post(
         Uri.parse('${AppConfig.apiBaseUrl}/auth/google'),
         headers: {'Content-Type': 'application/json'},
         body: jsonEncode({
@@ -262,7 +278,10 @@ class AuthService extends ChangeNotifier {
         }),
       );
 
-      final data = jsonDecode(response.body);
+      final data = ApiTransport().decodeResponse(
+        response,
+        defaultError: 'Google authentication failed',
+      );
 
       if ((response.statusCode == 200 || response.statusCode == 201) && data['success'] == true) {
         _accessToken = data['data']['access'];
@@ -278,6 +297,11 @@ class AuthService extends ChangeNotifier {
         notifyListeners();
         return false;
       }
+    } on ApiException catch (error) {
+      _error = error.message;
+      _isLoading = false;
+      notifyListeners();
+      return false;
     } catch (e) {
       _error = 'Connection error communicating with PMS Pro server: $e';
       _isLoading = false;
@@ -354,7 +378,7 @@ class AuthService extends ChangeNotifier {
   Future<void> logout() async {
     if (_accessToken != null) {
       try {
-        await http.post(
+        await ApiTransport().post(
           Uri.parse('${AppConfig.apiBaseUrl}/auth/logout'),
           headers: {
             'Content-Type': 'application/json',
