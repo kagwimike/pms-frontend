@@ -7,7 +7,8 @@ import '../models/search_result.dart';
 import '../services/api_service.dart';
 import '../theme/app_theme.dart';
 import '../screens/search_results_screen.dart';
-import '../screens/property_details_screen.dart';
+import '../features/properties/models/property_record.dart';
+import '../features/properties/screens/property_details_screen.dart';
 import '../screens/unit_details_screen.dart';
 import '../screens/lease_details_screen.dart';
 import '../screens/maintenance_screen.dart';
@@ -510,12 +511,19 @@ class _SearchOverlayState extends State<SearchOverlay> {
       switch (item.type) {
         case 'PROPERTY':
           final res = await api.getProperty(id);
+          if (!mounted) return;
           Navigator.pop(context);
+          final propertyData = Map<String, dynamic>.from(
+            (res['data'] is Map ? res['data'] : res) as Map,
+          );
           Navigator.push(
-              context,
-              MaterialPageRoute(
-                  builder: (_) =>
-                      PropertyDetailsScreen(property: res['data'] ?? res)));
+            context,
+            MaterialPageRoute(
+              builder: (_) => PropertyDetailsScreen(
+                property: PropertyRecord.fromJson(propertyData),
+              ),
+            ),
+          );
           break;
         case 'UNIT':
           final res = await api.getUnit(id);

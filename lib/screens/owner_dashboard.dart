@@ -7,7 +7,7 @@ import '../services/api_service.dart';
 import '../widgets/dashboard_sidebar.dart';
 import '../ui/widgets/top_nav_bar.dart';
 import '../ui/widgets/responsive_helper.dart';
-import 'properties_screen.dart';
+import '../features/properties/screens/properties_screen.dart';
 import 'units_screen.dart';
 import 'leases_screen.dart';
 import 'invoices_screen.dart';

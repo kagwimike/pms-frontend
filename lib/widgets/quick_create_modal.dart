@@ -1,7 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:google_fonts/google_fonts.dart';
 import '../theme/app_theme.dart';
-import '../screens/properties_screen.dart';
+import '../features/properties/dialogs/add_property_dialog.dart';
 import '../screens/units_screen.dart';
 import '../features/tenants/dialogs/add_tenant_dialog.dart';
 import '../screens/leases_screen.dart';

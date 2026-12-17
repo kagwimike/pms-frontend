@@ -5,7 +5,8 @@ import 'package:google_fonts/google_fonts.dart';
 import '../providers/search_provider.dart';
 import '../models/search_result.dart';
 import '../theme/app_theme.dart';
-import 'property_details_screen.dart';
+import '../features/properties/models/property_record.dart';
+import '../features/properties/screens/property_details_screen.dart';
 import 'unit_details_screen.dart';
 import 'lease_details_screen.dart';
 import 'maintenance_screen.dart';
@@ -454,12 +455,19 @@ class _SearchResultsScreenState extends State<SearchResultsScreen> {
       switch (item.type) {
         case 'PROPERTY':
           final res = await api.getProperty(id);
+          if (!mounted) return;
           Navigator.pop(context); // close loader
+          final propertyData = Map<String, dynamic>.from(
+            (res['data'] is Map ? res['data'] : res) as Map,
+          );
           Navigator.push(
-              context,
-              MaterialPageRoute(
-                  builder: (_) =>
-                      PropertyDetailsScreen(property: res['data'] ?? res)));
+            context,
+            MaterialPageRoute(
+              builder: (_) => PropertyDetailsScreen(
+                property: PropertyRecord.fromJson(propertyData),
+              ),
+            ),
+          );
           break;
         case 'UNIT':
           final res = await api.getUnit(id);
