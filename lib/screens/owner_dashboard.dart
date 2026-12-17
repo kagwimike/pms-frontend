@@ -15,7 +15,7 @@ import '../features/tenants/screens/tenants_screen.dart';
 import 'maintenance_screen.dart';
 import 'vendors_screen.dart';
 import 'notifications_screen.dart';
-import 'payments_screen.dart';
+import '../features/payments/screens/payments_screen.dart';
 import 'inspections_screen.dart';
 import 'documents_screen.dart';
 import 'communication/communication_inbox_screen.dart';
