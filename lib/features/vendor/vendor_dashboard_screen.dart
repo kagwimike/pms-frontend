@@ -5,7 +5,7 @@ import '../../services/dashboard_service.dart';
 import '../../services/auth_service.dart';
 import '../../theme/app_theme.dart';
 import '../../widgets/dashboard_sidebar.dart';
-import 'vendor_jobs_screen.dart';
+import '../vendors/screens/vendor_jobs_screen.dart';
 import '../../ui/widgets/top_nav_bar.dart';
 import '../../screens/notifications_screen.dart';
 import '../../screens/communication/communication_inbox_screen.dart';
@@ -22,13 +22,16 @@ class VendorDashboardScreen extends StatefulWidget {
 
 class _VendorDashboardScreenState extends State<VendorDashboardScreen> {
   String _selectedNav = 'dashboard';
-  final _authService = AuthService();
 
   final List<SidebarItem> _navItems = [
-    const SidebarItem(key: 'dashboard', label: 'Dashboard', icon: Icons.dashboard_outlined),
-    const SidebarItem(key: 'jobs', label: 'My Jobs', icon: Icons.handyman_outlined),
-    const SidebarItem(key: 'messages', label: 'Messages', icon: Icons.chat_bubble_outline),
-    const SidebarItem(key: 'notifications', label: 'Alerts', icon: Icons.notifications_none),
+    const SidebarItem(
+        key: 'dashboard', label: 'Dashboard', icon: Icons.dashboard_outlined),
+    const SidebarItem(
+        key: 'jobs', label: 'My Jobs', icon: Icons.handyman_outlined),
+    const SidebarItem(
+        key: 'messages', label: 'Messages', icon: Icons.chat_bubble_outline),
+    const SidebarItem(
+        key: 'notifications', label: 'Alerts', icon: Icons.notifications_none),
   ];
 
   @override
@@ -97,7 +100,8 @@ class _VendorDashboardScreenState extends State<VendorDashboardScreen> {
   Widget _buildTopBar({required bool isMobile}) {
     return TopNavBar(
       isCompact: isMobile,
-      onNotificationTapped: () => setState(() => _selectedNav = 'notifications'),
+      onNotificationTapped: () =>
+          setState(() => _selectedNav = 'notifications'),
       onSettingsTapped: () => setState(() => _selectedNav = 'settings'),
     );
   }
@@ -150,7 +154,8 @@ class _VendorHomeViewState extends State<_VendorHomeView> {
       future: _dashboardFuture,
       builder: (context, snapshot) {
         if (snapshot.connectionState == ConnectionState.waiting) {
-          return const Center(child: CircularProgressIndicator(color: AppTheme.teal));
+          return const Center(
+              child: CircularProgressIndicator(color: AppTheme.teal));
         }
         if (snapshot.hasError) {
           return Center(
@@ -227,9 +232,12 @@ class _VendorHomeViewState extends State<_VendorHomeView> {
       physics: const NeverScrollableScrollPhysics(),
       childAspectRatio: 2.0,
       children: [
-        _buildKPICard('Assigned', jobs['assigned']?.toString() ?? '0', Icons.assignment_outlined, AppTheme.teal),
-        _buildKPICard('In Progress', jobs['inProgress']?.toString() ?? '0', Icons.autorenew_rounded, AppTheme.brass),
-        _buildKPICard('Completed', jobs['completed']?.toString() ?? '0', Icons.check_circle_outline, AppTheme.navy),
+        _buildKPICard('Assigned', jobs['assigned']?.toString() ?? '0',
+            Icons.assignment_outlined, AppTheme.teal),
+        _buildKPICard('In Progress', jobs['inProgress']?.toString() ?? '0',
+            Icons.autorenew_rounded, AppTheme.brass),
+        _buildKPICard('Completed', jobs['completed']?.toString() ?? '0',
+            Icons.check_circle_outline, AppTheme.navy),
       ],
     );
   }

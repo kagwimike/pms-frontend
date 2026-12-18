@@ -9,7 +9,7 @@ import '../ui/widgets/top_nav_bar.dart';
 import '../ui/widgets/responsive_helper.dart';
 import '../features/maintenance/screens/maintenance_screen.dart';
 import 'notifications_screen.dart';
-import 'inspections_screen.dart';
+import '../features/inspections/screens/inspections_screen.dart';
 import 'documents_screen.dart';
 import 'communication/communication_inbox_screen.dart';
 import 'settings_screen.dart';
