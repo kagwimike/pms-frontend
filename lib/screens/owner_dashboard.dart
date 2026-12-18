@@ -10,7 +10,7 @@ import '../ui/widgets/responsive_helper.dart';
 import '../features/properties/screens/properties_screen.dart';
 import 'units_screen.dart';
 import '../features/leases/screens/leases_screen.dart';
-import 'invoices_screen.dart';
+import '../features/invoices/screens/invoices_screen.dart';
 import '../features/tenants/screens/tenants_screen.dart';
 import 'maintenance_screen.dart';
 import 'vendors_screen.dart';
