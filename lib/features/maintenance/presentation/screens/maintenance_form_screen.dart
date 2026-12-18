@@ -1,7 +1,6 @@
 import 'package:flutter/material.dart';
 import '../../../../core/auth/auth_storage.dart';
 
-
 class MaintenanceFormScreen extends StatefulWidget {
   const MaintenanceFormScreen({super.key});
 
@@ -31,12 +30,15 @@ class _MaintenanceFormScreenState extends State<MaintenanceFormScreen> {
 
   @override
   Widget build(BuildContext context) {
-    if (_isLoading) return const Scaffold(body: Center(child: CircularProgressIndicator()));
-    
+    if (_isLoading) {
+      return const Scaffold(body: Center(child: CircularProgressIndicator()));
+    }
+
     if (!_isTenant) {
       return Scaffold(
         appBar: AppBar(title: const Text('Maintenance Request')),
-        body: const Center(child: Text('Only tenants can create maintenance requests.')),
+        body: const Center(
+            child: Text('Only tenants can create maintenance requests.')),
       );
     }
 

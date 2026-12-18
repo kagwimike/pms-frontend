@@ -7,10 +7,11 @@ import '../models/search_result.dart';
 import '../theme/app_theme.dart';
 import '../features/properties/models/property_record.dart';
 import '../features/properties/screens/property_details_screen.dart';
-import 'unit_details_screen.dart';
+import '../features/units/models/unit_record.dart';
+import '../features/units/screens/unit_details_screen.dart';
 import '../features/leases/models/lease_record.dart';
 import '../features/leases/screens/lease_details_screen.dart';
-import 'maintenance_screen.dart';
+import '../features/maintenance/screens/maintenance_screen.dart';
 import '../features/tenants/screens/tenants_screen.dart';
 import 'documents_screen.dart';
 
@@ -472,11 +473,19 @@ class _SearchResultsScreenState extends State<SearchResultsScreen> {
           break;
         case 'UNIT':
           final res = await api.getUnit(id);
+          if (!mounted) return;
           Navigator.pop(context);
+          final unitData = Map<String, dynamic>.from(
+            (res['data'] is Map ? res['data'] : res) as Map,
+          );
           Navigator.push(
-              context,
-              MaterialPageRoute(
-                  builder: (_) => UnitDetailsScreen(unit: res['data'] ?? res)));
+            context,
+            MaterialPageRoute(
+              builder: (_) => UnitDetailsScreen(
+                unit: UnitRecord.fromJson(unitData),
+              ),
+            ),
+          );
           break;
         case 'LEASE':
         case 'FINANCE':

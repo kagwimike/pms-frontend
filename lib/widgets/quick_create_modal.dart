@@ -2,11 +2,11 @@ import 'package:flutter/material.dart';
 import 'package:google_fonts/google_fonts.dart';
 import '../theme/app_theme.dart';
 import '../features/properties/dialogs/add_property_dialog.dart';
-import '../screens/units_screen.dart';
+import '../features/units/dialogs/add_unit_dialog.dart';
 import '../features/tenants/dialogs/add_tenant_dialog.dart';
 import '../features/leases/dialogs/add_lease_dialog.dart';
 import '../features/invoices/dialogs/add_invoice_dialog.dart';
-import '../screens/maintenance_screen.dart';
+import '../features/maintenance/dialogs/create_maintenance_dialog.dart';
 import '../services/auth_service.dart';
 import '../ui/widgets/responsive_helper.dart';
 

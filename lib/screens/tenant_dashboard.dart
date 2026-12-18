@@ -7,7 +7,7 @@ import '../services/api_service.dart';
 import '../widgets/dashboard_sidebar.dart';
 import '../ui/widgets/top_nav_bar.dart';
 import '../ui/widgets/responsive_helper.dart';
-import 'maintenance_screen.dart';
+import '../features/maintenance/screens/maintenance_screen.dart';
 import 'notifications_screen.dart';
 import 'inspections_screen.dart';
 import 'documents_screen.dart';

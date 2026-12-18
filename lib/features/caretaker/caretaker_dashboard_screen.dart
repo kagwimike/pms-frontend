@@ -5,7 +5,7 @@ import '../../services/dashboard_service.dart';
 import '../../services/auth_service.dart';
 import '../../theme/app_theme.dart';
 import '../../widgets/dashboard_sidebar.dart';
-import '../../screens/maintenance_screen.dart';
+import '../maintenance/screens/maintenance_screen.dart';
 import 'incident_logging_screen.dart';
 import 'caretaker_reports_screen.dart';
 import '../../ui/widgets/top_nav_bar.dart';
@@ -19,19 +19,32 @@ class CaretakerDashboardScreen extends StatefulWidget {
   const CaretakerDashboardScreen({super.key});
 
   @override
-  State<CaretakerDashboardScreen> createState() => _CaretakerDashboardScreenState();
+  State<CaretakerDashboardScreen> createState() =>
+      _CaretakerDashboardScreenState();
 }
 
 class _CaretakerDashboardScreenState extends State<CaretakerDashboardScreen> {
   String _selectedNav = 'dashboard';
 
   final List<SidebarItem> _navItems = [
-    const SidebarItem(key: 'dashboard', label: 'Dashboard', icon: Icons.dashboard_outlined),
-    const SidebarItem(key: 'maintenance', label: 'Maintenance', icon: Icons.build_circle_outlined),
-    const SidebarItem(key: 'incidents', label: 'Incidents', icon: Icons.report_problem_outlined),
-    const SidebarItem(key: 'reports', label: 'Reports & SLAs', icon: Icons.bar_chart_outlined),
-    const SidebarItem(key: 'messages', label: 'Messages', icon: Icons.chat_bubble_outline),
-    const SidebarItem(key: 'notifications', label: 'Alerts', icon: Icons.notifications_none),
+    const SidebarItem(
+        key: 'dashboard', label: 'Dashboard', icon: Icons.dashboard_outlined),
+    const SidebarItem(
+        key: 'maintenance',
+        label: 'Maintenance',
+        icon: Icons.build_circle_outlined),
+    const SidebarItem(
+        key: 'incidents',
+        label: 'Incidents',
+        icon: Icons.report_problem_outlined),
+    const SidebarItem(
+        key: 'reports',
+        label: 'Reports & SLAs',
+        icon: Icons.bar_chart_outlined),
+    const SidebarItem(
+        key: 'messages', label: 'Messages', icon: Icons.chat_bubble_outline),
+    const SidebarItem(
+        key: 'notifications', label: 'Alerts', icon: Icons.notifications_none),
   ];
 
   @override
@@ -100,7 +113,8 @@ class _CaretakerDashboardScreenState extends State<CaretakerDashboardScreen> {
   Widget _buildTopBar({required bool isMobile}) {
     return TopNavBar(
       isCompact: isMobile,
-      onNotificationTapped: () => setState(() => _selectedNav = 'notifications'),
+      onNotificationTapped: () =>
+          setState(() => _selectedNav = 'notifications'),
       onSettingsTapped: () => setState(() => _selectedNav = 'settings'),
     );
   }
@@ -158,7 +172,8 @@ class _CaretakerHomeViewState extends State<_CaretakerHomeView> {
       future: _dashboardFuture,
       builder: (context, snapshot) {
         if (snapshot.connectionState == ConnectionState.waiting) {
-          return const Center(child: CircularProgressIndicator(color: AppTheme.teal));
+          return const Center(
+              child: CircularProgressIndicator(color: AppTheme.teal));
         }
         if (snapshot.hasError) {
           return Center(
@@ -230,7 +245,8 @@ class _CaretakerHomeViewState extends State<_CaretakerHomeView> {
     );
   }
 
-  Widget _buildKPIGrid(Map<String, dynamic> maintenance, Map<String, dynamic> vendors) {
+  Widget _buildKPIGrid(
+      Map<String, dynamic> maintenance, Map<String, dynamic> vendors) {
     return GridView.count(
       crossAxisCount: MediaQuery.of(context).size.width > 800 ? 4 : 2,
       crossAxisSpacing: 16,
@@ -239,10 +255,17 @@ class _CaretakerHomeViewState extends State<_CaretakerHomeView> {
       physics: const NeverScrollableScrollPhysics(),
       childAspectRatio: 1.5,
       children: [
-        _buildKPICard('Urgent', maintenance['urgent']?.toString() ?? '0', Icons.warning_amber_rounded, Colors.red.shade600),
-        _buildKPICard('Open Jobs', maintenance['open']?.toString() ?? '0', Icons.build_circle_outlined, AppTheme.teal),
-        _buildKPICard('In Progress', maintenance['inProgress']?.toString() ?? '0', Icons.autorenew_rounded, AppTheme.brass),
-        _buildKPICard('Active Vendors', vendors['active']?.toString() ?? '0', Icons.handyman_outlined, AppTheme.navy),
+        _buildKPICard('Urgent', maintenance['urgent']?.toString() ?? '0',
+            Icons.warning_amber_rounded, Colors.red.shade600),
+        _buildKPICard('Open Jobs', maintenance['open']?.toString() ?? '0',
+            Icons.build_circle_outlined, AppTheme.teal),
+        _buildKPICard(
+            'In Progress',
+            maintenance['inProgress']?.toString() ?? '0',
+            Icons.autorenew_rounded,
+            AppTheme.brass),
+        _buildKPICard('Active Vendors', vendors['active']?.toString() ?? '0',
+            Icons.handyman_outlined, AppTheme.navy),
       ],
     );
   }
@@ -377,7 +400,8 @@ class _CaretakerHomeViewState extends State<_CaretakerHomeView> {
                 Row(
                   children: [
                     Container(
-                      padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
+                      padding: const EdgeInsets.symmetric(
+                          horizontal: 8, vertical: 4),
                       decoration: BoxDecoration(
                         color: priorityColor.withValues(alpha: 0.1),
                         borderRadius: BorderRadius.circular(4),
@@ -414,7 +438,8 @@ class _CaretakerHomeViewState extends State<_CaretakerHomeView> {
                 const SizedBox(height: 4),
                 Row(
                   children: [
-                    const Icon(Icons.location_on_outlined, size: 14, color: AppTheme.mutedText),
+                    const Icon(Icons.location_on_outlined,
+                        size: 14, color: AppTheme.mutedText),
                     const SizedBox(width: 4),
                     Text(
                       unit.isNotEmpty ? '$property - Unit $unit' : property,
@@ -434,7 +459,8 @@ class _CaretakerHomeViewState extends State<_CaretakerHomeView> {
               backgroundColor: AppTheme.navy,
               foregroundColor: Colors.white,
               elevation: 0,
-              shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(8)),
+              shape: RoundedRectangleBorder(
+                  borderRadius: BorderRadius.circular(8)),
             ),
             child: const Text('Open'),
           ),
